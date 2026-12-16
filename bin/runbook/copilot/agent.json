@@ -1,0 +1,183 @@
+{
+  "id": "copilot",
+  "command": "copilot",
+  "aliases": ["vscode", "vs-code"],
+  "name": "GitHub Copilot (VS Code)",
+  "description": "Install the VS Code custom endpoint and the Copilot prompt hook.",
+  "protocol": "openai",
+  "homepage": "https://code.visualstudio.com/docs/copilot/overview",
+  "install": {
+    "commands": null,
+    "url": "https://code.visualstudio.com/docs/setup/copilot",
+    "method": "user",
+    "package": null,
+    "version": null,
+    "minimum_version": null,
+    "verified": true,
+    "note": "VS Code installed by the user. The provider API key is entered once in VS Code's Manage Language Models."
+  },
+  "runbook": {
+    "mode": "setup",
+    "setup_script": "install.sh",
+    "setup_actions": ["install", "status", "uninstall"]
+  },
+  "help": {
+    "usage": "pisetu [-p NAME] copilot [help|install|status|uninstall]",
+    "behavior": "Manages the VS Code model provider and the Copilot UserPromptSubmit hook that chains turns into one conversation.",
+    "options": [
+      ["help", "Show this help"],
+      [
+        "install",
+        "Install or update the provider and prompt hook (default action)"
+      ],
+      ["status", "Inspect the installed provider and prompt hook"],
+      ["uninstall", "Remove the Pi Setu provider and prompt hook"]
+    ]
+  },
+  "prerequisites": [
+    {
+      "command": "jq",
+      "needed_for": "install",
+      "required": true
+    },
+    {
+      "command": "curl",
+      "needed_for": "install",
+      "required": true
+    }
+  ],
+  "launch": null,
+  "inputs": [
+    {
+      "name": "COPILOT_API_KEY",
+      "label": "Copilot hook API key",
+      "description": "Copilot hook credential override; blank uses API_KEY.",
+      "type": "secret"
+    },
+    {
+      "name": "COPILOT_MAX_INPUT_TOKENS",
+      "default": 5000000,
+      "label": "Maximum input tokens",
+      "description": "Input-token capacity advertised to VS Code.",
+      "type": "integer",
+      "min": 1
+    },
+    {
+      "name": "COPILOT_MAX_OUTPUT_TOKENS",
+      "default": 65536,
+      "label": "Maximum output tokens",
+      "description": "Output-token capacity advertised to VS Code.",
+      "type": "integer",
+      "min": 1
+    },
+    {
+      "name": "VSCODE_APP",
+      "label": "VS Code application",
+      "description": "Optional application override; blank enables auto-detection.",
+      "type": "choice",
+      "choices": ["", "Code", "Code - Insiders", "VSCodium"]
+    }
+  ],
+  "env": [],
+  "config": [
+    {
+      "kind": "file",
+      "path": "<VS Code user dir>/chatLanguageModels.json",
+      "lifetime": "persistent",
+      "value": {
+        "name": "Pi Setu Gateway",
+        "vendor": "customendpoint",
+        "apiType": "messages",
+        "apiKey": "${input:chat.lm.secret.pisetu-gateway}",
+        "models.<id>.url": "{baseUrl}/v1/messages",
+        "models.<id>.maxInputTokens": "${COPILOT_MAX_INPUT_TOKENS}",
+        "models.<id>.maxOutputTokens": "${COPILOT_MAX_OUTPUT_TOKENS}",
+        "models.<id>.requestHeaders": {
+          "x-pi-setu-client": "copilot"
+        }
+      },
+      "description": "Custom Endpoint provider, written by install.sh and merged into the user's list."
+    },
+    {
+      "kind": "file",
+      "path": "~/.copilot/hooks/pisetu-hooks.json",
+      "lifetime": "persistent",
+      "description": "UserPromptSubmit hook. install rewrites this file, which drops the PreCompact hook older versions registered, and deletes ~/.copilot/pisetu-compact-pending."
+    },
+    {
+      "kind": "file",
+      "path": "~/.copilot/hooks/pisetu-hook.sh",
+      "lifetime": "persistent",
+      "description": "Hook script."
+    },
+    {
+      "kind": "file",
+      "path": "~/.copilot/pisetu-hooks.env",
+      "lifetime": "persistent",
+      "description": "PISETU_GATEWAY_URL and PISETU_API_KEY for the hook (mode 600)."
+    }
+  ],
+  "capabilities": {
+    "compaction": {
+      "default": "unknown",
+      "on": {
+        "set_by_pisetu": false,
+        "kind": null,
+        "name": null,
+        "value": null,
+        "verified": false,
+        "note": "pisetu only sets maxInputTokens; whether VS Code compacts from it is not confirmed here."
+      },
+      "off": {
+        "set_by_pisetu": false,
+        "kind": null,
+        "name": null,
+        "value": null,
+        "verified": false,
+        "note": "pisetu does not configure Copilot compaction."
+      },
+      "threshold": {
+        "set_by_pisetu": true,
+        "kind": "config-field",
+        "name": "models.<id>.maxInputTokens",
+        "value": "${COPILOT_MAX_INPUT_TOKENS}",
+        "verified": false,
+        "note": "pisetu sets this capacity; its effect on compaction is not confirmed here.",
+        "semantics": "window",
+        "config": "<VS Code user dir>/chatLanguageModels.json"
+      }
+    },
+    "mcp": {
+      "configured_by_pisetu": false,
+      "transports": null,
+      "verified": false,
+      "note": "pisetu configures no MCP servers."
+    },
+    "headers": [
+      {
+        "name": "x-pi-setu-client",
+        "value": "copilot",
+        "on": "model requests and hook POSTs",
+        "set_by_pisetu": true,
+        "verified": true
+      },
+      {
+        "name": "Authorization",
+        "value": "Bearer {apiKey}",
+        "on": "hook POSTs to {baseUrl}/v1/agent-hooks",
+        "set_by_pisetu": true,
+        "verified": true
+      }
+    ],
+    "hooks": [
+      {
+        "event": "UserPromptSubmit",
+        "posts": "conversation_ensure",
+        "endpoint": "{baseUrl}/v1/agent-hooks",
+        "config": "~/.copilot/hooks/pisetu-hooks.json",
+        "installed_by": ["install"],
+        "verified": true
+      }
+    ]
+  }
+}

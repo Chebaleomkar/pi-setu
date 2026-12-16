@@ -1,0 +1,6 @@
+# VS Code settings
+.vscode/
+.DS_Store
+*tmp*
+/bin/native/
+/node_modules/

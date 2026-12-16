@@ -1,0 +1,60 @@
+{
+  "agents": [
+    "opencode",
+    "claude-code",
+    "codex",
+    "pi",
+    "copilot",
+    "deepseek-harness"
+  ],
+  "defaults": {
+    "model": "UNSET",
+    "models": [],
+    "baseUrl": "https://api.inference.paytm.com"
+  },
+  "model_capabilities": {
+    "pisetu/deepseek-v4.1-flash": { "vision": true }
+  },
+  "inputs": [
+    {
+      "name": "GATEWAY_URL",
+      "group": "shared",
+      "label": "Gateway URL",
+      "description": "Pi Setu gateway origin shared by every integration.",
+      "type": "url",
+      "required": true
+    },
+    {
+      "name": "API_KEY",
+      "group": "shared",
+      "label": "Shared API key",
+      "description": "Default credential used when an agent-specific key is blank.",
+      "type": "secret"
+    },
+    {
+      "name": "MODEL",
+      "group": "shared",
+      "label": "Default model",
+      "description": "Initial model used by coding-agent launches and setup. UNSET uses the first live catalog model.",
+      "type": "model"
+    },
+    {
+      "name": "MAX_CONCURRENT_SUBAGENTS",
+      "default": 4,
+      "label": "Concurrent subagents",
+      "description": "Maximum concurrent Claude/Codex subagent threads.",
+      "type": "integer",
+      "min": 1
+    },
+    {
+      "name": "SYSTEM_CA",
+      "label": "Trust the OS certificate store",
+      "description": "Trust certificates from the operating system store, for a TLS-inspecting corporate proxy. Off by default.",
+      "type": "choice",
+      "strict": true,
+      "choices": ["off", "on"],
+      "default": "off",
+      "template": false
+    }
+  ]
+}

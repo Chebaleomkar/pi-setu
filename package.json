@@ -1,0 +1,61 @@
+{
+  "name": "pi-setu-cli",
+  "version": "9.4.2",
+  "description": "CLI for Pi Setu — route Claude Code, Codex, OpenCode, DeepSeek Harness, Copilot, and Pi to the Paytm inference platform",
+  "bin": {
+    "pisetu": "bin/cli.js"
+  },
+  "scripts": {
+    "build:tui": "node scripts/build-tui.js",
+    "build:tui:host": "node scripts/build-tui.js --host",
+    "test": "node --test",
+    "test:windows": "node --test test/windows.test.js test/models.test.js test/model-capabilities.test.js test/auth.test.js test/credential-store.test.js test/auth-keychain.test.js test/tui.test.js test/update-check.test.js test/sessions.test.js test/command-output.test.js test/branding.test.js test/claude-version.test.js test/usage.test.js test/feedback.test.js test/release.test.js test/github-govuln-issue.test.js test/harness-manifest.test.js test/agent-files.test.js test/agent-launch.test.js test/agent-install-policy.test.js",
+    "test:tui": "go -C tui test ./...",
+    "lint": "biome ci .",
+    "format": "biome check --write .",
+    "typecheck": "tsc --noEmit",
+    "prepare": "node scripts/install-git-hooks.js",
+    "prepack": "npm run build:tui",
+    "prepublishOnly": "node scripts/require-publish-script.js"
+  },
+  "files": [
+    "bin"
+  ],
+  "type": "module",
+  "engines": {
+    "node": ">=22.20"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Chebaleomkar/pi-setu.git"
+  },
+  "keywords": [
+    "pi-setu",
+    "ai",
+    "cli",
+    "api-key",
+    "authentication",
+    "profiles",
+    "coding-agent",
+    "claude-code",
+    "opencode",
+    "codex",
+    "copilot",
+    "pi",
+    "deepseek-harness",
+    "launcher"
+  ],
+  "author": "Omkar Chebale",
+  "license": "MIT",
+  "simple-git-hooks": {
+    "commit-msg": "npx --no-install commitlint --edit $1"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "^2.5.14",
+    "@commitlint/cli": "^21.2.3",
+    "@commitlint/config-conventional": "^21.2.3",
+    "@types/node": "^26.6.2",
+    "simple-git-hooks": "^2.14.0",
+    "typescript": "^7.0.2"
+  }
+}

@@ -1,0 +1,177 @@
+{
+  "id": "pi",
+  "command": "pi",
+  "aliases": [],
+  "name": "Pi",
+  "description": "Refresh Pi with the live Pi Setu model catalog and launch the active profile model.",
+  "protocol": "openai",
+  "homepage": "https://pi.dev",
+  "install": {
+    "commands": null,
+    "url": "https://pi.dev",
+    "method": null,
+    "package": null,
+    "version": null,
+    "minimum_version": null,
+    "verified": false,
+    "note": "No install command is defined; pisetu expects pi on PATH."
+  },
+  "runbook": {
+    "mode": "launch",
+    "script": "run.sh",
+    "setup_script": "install.sh",
+    "setup_actions": ["install", "status", "uninstall"],
+    "after_install": "Start a fresh session with pisetu pi."
+  },
+  "help": {
+    "usage": "pisetu [-p NAME] pi [help|install|status|uninstall] [Pi arguments...]",
+    "behavior": "Refreshes the persistent Pi Setu provider from the live catalog, then launches Pi.",
+    "options": [
+      ["help", "Show this help"],
+      ["install", "Refresh the Pi Setu provider without launching Pi"],
+      ["status", "Inspect the persistent Pi provider"],
+      ["uninstall", "Remove only the Pi Setu Pi provider and extensions"],
+      ["--model MODEL", "Override the profile model for this launch"]
+    ],
+    "args": ["ARGS...", "Pass arguments directly to Pi"]
+  },
+  "sessions": {
+    "key": "pi",
+    "portable": true
+  },
+  "prerequisites": [
+    {
+      "command": "jq",
+      "needed_for": "install and every launch",
+      "required": true
+    }
+  ],
+  "launch": {
+    "argv": ["pi", "--provider", "pisetu", "--model", "{model}", "{args}"],
+    "headless_argv": [
+      "pi",
+      "--provider",
+      "pisetu",
+      "--model",
+      "{model}",
+      "--print",
+      "{args}"
+    ],
+    "headless_stdin": "{prompt}",
+    "headless_platforms": ["darwin", "linux"],
+    "resume": ["--session", "{sessionFile}"],
+    "handoff": ["{prompt}"],
+    "persistent_setup": true,
+    "note": "Each launch first runs install.sh install, which rewrites the persistent files below."
+  },
+  "inputs": [
+    {
+      "name": "PI_API_KEY",
+      "label": "Pi API key",
+      "description": "Pi-specific credential override; blank uses API_KEY.",
+      "type": "secret"
+    },
+    {
+      "name": "PI_CONTEXT_WINDOW",
+      "default": 5000000,
+      "label": "Context window",
+      "description": "Pi context window used to determine compaction.",
+      "type": "integer",
+      "min": 1
+    },
+    {
+      "name": "PI_MAX_TOKENS",
+      "default": 65536,
+      "label": "Maximum output tokens",
+      "description": "Maximum output tokens advertised to Pi.",
+      "type": "integer",
+      "min": 1
+    }
+  ],
+  "env": [],
+  "config": [
+    {
+      "kind": "file",
+      "path": "~/.pi/agent/models.json",
+      "lifetime": "persistent",
+      "value": {
+        "providers.pisetu.baseUrl": "{baseUrlV1}",
+        "providers.pisetu.api": "openai-completions",
+        "providers.pisetu.apiKey": "{apiKey}",
+        "providers.pisetu.headers": {
+          "x-pi-setu-client": "pi"
+        },
+        "providers.pisetu.models[].contextWindow": "${PI_CONTEXT_WINDOW}",
+        "providers.pisetu.models[].maxTokens": "${PI_MAX_TOKENS}",
+        "providers.pisetu.models[].compat": {
+          "sendSessionAffinityHeaders": true,
+          "sessionAffinityFormat": "openai-nosession"
+        }
+      },
+      "description": "Pi Setu provider, written by install.sh and merged in; other providers are kept. Mode 600; holds the key in plain text."
+    },
+    {
+      "kind": "dir",
+      "path": "~/.pi/agent/extensions/pisetu-image-window",
+      "lifetime": "persistent",
+      "description": "Extension that keeps requests to the newest 30 images within a byte budget. install also removes the compaction extension and pisetu.env that older versions wrote."
+    }
+  ],
+  "capabilities": {
+    "compaction": {
+      "default": "on",
+      "on": {
+        "set_by_pisetu": true,
+        "kind": "config-field",
+        "name": "providers.pisetu.models[].contextWindow",
+        "value": "${PI_CONTEXT_WINDOW}",
+        "verified": false,
+        "note": "pisetu sets contextWindow. That Pi compacts relative to it comes only from the profile setting description.",
+        "config": "~/.pi/agent/models.json"
+      },
+      "off": {
+        "set_by_pisetu": false,
+        "kind": "config-field",
+        "name": "compaction.enabled",
+        "value": false,
+        "verified": false,
+        "note": "Upstream Pi setting. pisetu never sets it, and this repo does not confirm its location or behaviour.",
+        "config": "Pi settings (location unverified)"
+      },
+      "threshold": {
+        "set_by_pisetu": true,
+        "kind": "config-field",
+        "name": "providers.pisetu.models[].contextWindow",
+        "value": "${PI_CONTEXT_WINDOW}",
+        "verified": false,
+        "note": "pisetu sets contextWindow. That Pi compacts relative to it comes only from the profile setting description. Pi's reserveTokens also moves the trigger; pisetu never sets it.",
+        "semantics": "window",
+        "config": "~/.pi/agent/models.json"
+      }
+    },
+    "mcp": {
+      "configured_by_pisetu": false,
+      "transports": null,
+      "verified": false,
+      "note": "pisetu configures no MCP servers."
+    },
+    "headers": [
+      {
+        "name": "x-pi-setu-client",
+        "value": "pi",
+        "on": "model requests",
+        "set_by_pisetu": true,
+        "verified": true
+      },
+      {
+        "name": "x-session-affinity",
+        "value": "session ID",
+        "on": "model requests",
+        "set_by_pisetu": true,
+        "verified": false,
+        "note": "Enabled by compat.sendSessionAffinityHeaders; the header name comes from an install.sh comment."
+      }
+    ],
+    "hooks": []
+  }
+}
