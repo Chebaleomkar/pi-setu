@@ -13,8 +13,8 @@ import (
 
 func TestActionArgsPreserveProfileAndModel(t *testing.T) {
 	item := menuItem{Command: "claude", Kind: itemAgent, Launch: true}
-	want := []string{"-p", "staging", "claude", "--model", "subconscious/glm-5.3-marathon"}
-	if got := actionArgs(item, "staging", "subconscious/glm-5.3-marathon", ""); !reflect.DeepEqual(got, want) {
+	want := []string{"-p", "staging", "claude", "--model", "pisetu/glm-5.3-marathon"}
+	if got := actionArgs(item, "staging", "pisetu/glm-5.3-marathon", ""); !reflect.DeepEqual(got, want) {
 		t.Fatalf("actionArgs() = %#v, want %#v", got, want)
 	}
 }
@@ -22,7 +22,7 @@ func TestActionArgsPreserveProfileAndModel(t *testing.T) {
 func TestActionArgsDoNotSendModelToSetupAgent(t *testing.T) {
 	item := menuItem{Command: "copilot", Kind: itemAgent, Launch: false}
 	want := []string{"-p", "default", "copilot"}
-	if got := actionArgs(item, "default", "subconscious/glm-5.3-marathon", ""); !reflect.DeepEqual(got, want) {
+	if got := actionArgs(item, "default", "pisetu/glm-5.3-marathon", ""); !reflect.DeepEqual(got, want) {
 		t.Fatalf("actionArgs() = %#v, want %#v", got, want)
 	}
 }
@@ -31,7 +31,7 @@ func TestDefaultModelPickerIncludesUnset(t *testing.T) {
 	m := newModel(inputState{
 		ActiveProfile: "work",
 		SelectedModel: "",
-		Models:        []string{"subconscious/default", "subconscious/fast"},
+		Models:        []string{"pisetu/default", "pisetu/fast"},
 	})
 	if m.modelCursor != 0 {
 		t.Fatalf("model cursor = %d, want 0", m.modelCursor)
@@ -51,8 +51,8 @@ func TestDefaultModelPickerIncludesUnset(t *testing.T) {
 
 func TestSetDefaultModelActionPersistsThroughConfig(t *testing.T) {
 	item := menuItem{Command: "config", Kind: itemSetDefaultModel}
-	want := []string{"-p", "work", "config", "--model", "subconscious/deepseek"}
-	if got := actionArgs(item, "work", "subconscious/deepseek", ""); !reflect.DeepEqual(got, want) {
+	want := []string{"-p", "work", "config", "--model", "pisetu/deepseek"}
+	if got := actionArgs(item, "work", "pisetu/deepseek", ""); !reflect.DeepEqual(got, want) {
 		t.Fatalf("actionArgs() = %#v, want %#v", got, want)
 	}
 
@@ -64,13 +64,13 @@ func TestSetDefaultModelActionPersistsThroughConfig(t *testing.T) {
 
 func TestSetSubagentModelActionPersistsThroughConfig(t *testing.T) {
 	item := menuItem{Command: "config", Kind: itemSetSubagentModel}
-	want := []string{"-p", "work", "config", "--subagent-model", "subconscious/fast"}
-	if got := actionArgs(item, "work", "subconscious/default", "subconscious/fast"); !reflect.DeepEqual(got, want) {
+	want := []string{"-p", "work", "config", "--subagent-model", "pisetu/fast"}
+	if got := actionArgs(item, "work", "pisetu/default", "pisetu/fast"); !reflect.DeepEqual(got, want) {
 		t.Fatalf("actionArgs() = %#v, want %#v", got, want)
 	}
 
 	wantUnset := []string{"-p", "work", "config", "--subagent-model", "UNSET"}
-	if got := actionArgs(item, "work", "subconscious/default", ""); !reflect.DeepEqual(got, wantUnset) {
+	if got := actionArgs(item, "work", "pisetu/default", ""); !reflect.DeepEqual(got, wantUnset) {
 		t.Fatalf("actionArgs() = %#v, want %#v", got, wantUnset)
 	}
 }
@@ -78,9 +78,9 @@ func TestSetSubagentModelActionPersistsThroughConfig(t *testing.T) {
 func TestSubagentModelPickerIncludesUnset(t *testing.T) {
 	m := newModel(inputState{
 		ActiveProfile: "work",
-		SelectedModel: "subconscious/default",
-		SubagentModel: "subconscious/fast",
-		Models:        []string{"subconscious/default", "subconscious/fast"},
+		SelectedModel: "pisetu/default",
+		SubagentModel: "pisetu/fast",
+		Models:        []string{"pisetu/default", "pisetu/fast"},
 	})
 	if m.subagentCursor != 2 {
 		t.Fatalf("subagent cursor = %d, want 2", m.subagentCursor)
@@ -103,7 +103,7 @@ func TestNormalizeStateKeepsUnsetDefaultModel(t *testing.T) {
 	state := normalizeState(inputState{
 		ActiveProfile: "staging",
 		SelectedModel: "",
-		Models:        []string{"subconscious/glm-5.3"},
+		Models:        []string{"pisetu/glm-5.3"},
 	})
 	if state.SelectedModel != "" {
 		t.Fatalf("unset model was filled: %#v", state.SelectedModel)
@@ -113,14 +113,14 @@ func TestNormalizeStateKeepsUnsetDefaultModel(t *testing.T) {
 func TestNormalizeStateKeepsConfiguredSelectionsVisible(t *testing.T) {
 	state := normalizeState(inputState{
 		ActiveProfile: "staging",
-		SelectedModel: "subconscious/new-model",
+		SelectedModel: "pisetu/new-model",
 		Profiles:      []profileState{{Name: "default"}},
-		Models:        []string{"subconscious/glm-5.3-marathon"},
+		Models:        []string{"pisetu/glm-5.3-marathon"},
 	})
 	if state.Profiles[0].Name != "staging" {
 		t.Fatalf("active profile not inserted: %#v", state.Profiles)
 	}
-	if state.Models[0] != "subconscious/new-model" {
+	if state.Models[0] != "pisetu/new-model" {
 		t.Fatalf("selected model not inserted: %#v", state.Models)
 	}
 }
@@ -140,7 +140,7 @@ func TestProfileSelectionRequestsFullStateReload(t *testing.T) {
 		ProfilePath:   "/profiles/first.env",
 		Profiles: []profileState{
 			{Name: "first"},
-			{Name: "second", Model: "subconscious/second"},
+			{Name: "second", Model: "pisetu/second"},
 		},
 	})
 	m.screen = screenProfiles
@@ -168,7 +168,7 @@ func TestUpdateProfileValueReplacesDuplicateDefinitions(t *testing.T) {
 		"\u00a0GATEWAY_URL=https://nbsp.example",
 		"\vGATEWAY_URL=https://vtab.example",
 		"export\u2003GATEWAY_URL=https://export-space.example",
-		"MODEL=subconscious/test",
+		"MODEL=pisetu/test",
 		"",
 	}, "\n")
 	if err := os.WriteFile(file, []byte(text), 0o600); err != nil {
@@ -192,7 +192,7 @@ func TestUpdateProfileValueReplacesDuplicateDefinitions(t *testing.T) {
 			t.Fatalf("obsolete duplicate values remain: %q", result)
 		}
 	}
-	if !strings.Contains(result, "# keep this") || !strings.Contains(result, "MODEL=subconscious/test") {
+	if !strings.Contains(result, "# keep this") || !strings.Contains(result, "MODEL=pisetu/test") {
 		t.Fatalf("unrelated content changed: %q", result)
 	}
 }
@@ -239,11 +239,11 @@ func TestDefaultModelPickerDescriptionReflectsDiscoverySource(t *testing.T) {
 func TestAvailableModelsDetailShowsCatalogInsteadOfCommand(t *testing.T) {
 	m := newModel(inputState{
 		ActiveProfile: "default",
-		SelectedModel: "subconscious/glm-5.3-marathon",
+		SelectedModel: "pisetu/glm-5.3-marathon",
 		ModelSource:   "available",
 		Models: []string{
-			"subconscious/glm-5.3-marathon",
-			"subconscious/deepseek-v4-flash-marathon",
+			"pisetu/glm-5.3-marathon",
+			"pisetu/deepseek-v4-flash-marathon",
 		},
 		Agents: []agentState{{Command: "claude", Name: "Claude Code", Action: "Launch", Launch: true}},
 	})
@@ -254,13 +254,13 @@ func TestAvailableModelsDetailShowsCatalogInsteadOfCommand(t *testing.T) {
 		}
 	}
 	detail := m.renderDetail(56)
-	if !strings.Contains(detail, "subconscious/deepseek-v4-flash-marathon") {
+	if !strings.Contains(detail, "pisetu/deepseek-v4-flash-marathon") {
 		t.Fatalf("model catalog missing from detail: %q", detail)
 	}
 	if !strings.Contains(detail, "Provisioned models") {
 		t.Fatalf("provisioned catalog status missing from detail: %q", detail)
 	}
-	if strings.Contains(detail, "$ subc") {
+	if strings.Contains(detail, "$ pisetu") {
 		t.Fatalf("command preview should not appear in model catalog: %q", detail)
 	}
 }
@@ -287,7 +287,7 @@ func TestUpdateProfileValuePreservesOtherSettings(t *testing.T) {
 	if err := os.MkdirAll(filepath.Dir(path), 0o700); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(path, []byte("GATEWAY_URL=https://old.example\nMODEL=subconscious/glm-5.3-marathon\n"), 0o600); err != nil {
+	if err := os.WriteFile(path, []byte("GATEWAY_URL=https://old.example\nMODEL=pisetu/glm-5.3-marathon\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	if err := updateProfileValue(path, "GATEWAY_URL", "https://new.example"); err != nil {
@@ -301,7 +301,7 @@ func TestUpdateProfileValuePreservesOtherSettings(t *testing.T) {
 	if !strings.Contains(text, "GATEWAY_URL=https://new.example\n") {
 		t.Fatalf("new gateway missing: %q", text)
 	}
-	if !strings.Contains(text, "MODEL=subconscious/glm-5.3-marathon\n") {
+	if !strings.Contains(text, "MODEL=pisetu/glm-5.3-marathon\n") {
 		t.Fatalf("other profile settings were not preserved: %q", text)
 	}
 	info, err := os.Stat(path)
@@ -366,7 +366,7 @@ func TestUpdateBaseURLUsesInlineDetail(t *testing.T) {
 	if !strings.Contains(detail, "https://gateway.example") || !strings.Contains(detail, "Inline editor") {
 		t.Fatalf("inline gateway detail missing: %q", detail)
 	}
-	if strings.Contains(detail, "$ subc") {
+	if strings.Contains(detail, "$ pisetu") {
 		t.Fatalf("gateway editor should not show a command preview: %q", detail)
 	}
 }
@@ -480,7 +480,7 @@ func TestUpdatePlatformURLUsesInlineDetail(t *testing.T) {
 	if !strings.Contains(detail, "https://platform.example") || !strings.Contains(detail, "Inline editor") {
 		t.Fatalf("inline platform detail missing: %q", detail)
 	}
-	if strings.Contains(detail, "$ subc") {
+	if strings.Contains(detail, "$ pisetu") {
 		t.Fatalf("platform editor should not show a command preview: %q", detail)
 	}
 }
@@ -513,7 +513,7 @@ func TestSessionsMenuSupportsNativeAndCrossHarnessResume(t *testing.T) {
 		SessionHarnesses: []sessionHarnessState{
 			{ID: "claude", Name: "Claude Code", Portable: true},
 			{ID: "codex", Name: "Codex CLI", Portable: true},
-			{ID: "sc", Name: "Subconscious Code", Portable: false},
+			{ID: "sc", Name: "Pi Setu", Portable: false},
 		},
 	})
 	if m.items[0].Kind != itemSessions {
@@ -548,8 +548,8 @@ func TestSessionsMenuSupportsNativeAndCrossHarnessResume(t *testing.T) {
 func TestApplyStatePatchKeepsMainCursorAndClampsLists(t *testing.T) {
 	m := newModel(inputState{
 		ActiveProfile:   "default",
-		SelectedModel:   "subconscious/old",
-		Models:          []string{"subconscious/old", "subconscious/two"},
+		SelectedModel:   "pisetu/old",
+		Models:          []string{"pisetu/old", "pisetu/two"},
 		ModelsLoading:   true,
 		SessionsLoading: true,
 		Sessions: []sessionState{
@@ -562,7 +562,7 @@ func TestApplyStatePatchKeepsMainCursorAndClampsLists(t *testing.T) {
 	m.modelCursor = 2
 	m.sessionCursor = 1
 
-	models := []string{"subconscious/live"}
+	models := []string{"pisetu/live"}
 	sessions := []sessionState{{Key: "codex:1", Harness: "codex", HarnessName: "Codex CLI", Title: "Next"}}
 	done := false
 	source := "available"
@@ -659,7 +659,7 @@ func TestUpdateAvailableFooter(t *testing.T) {
 	})
 	m.width = 100
 	m.height = 40
-	if view := m.renderMain(m.width); !strings.Contains(view, "CLI update available. Run subc upgrade.") {
+	if view := m.renderMain(m.width); !strings.Contains(view, "CLI update available. Run pisetu upgrade.") {
 		t.Fatalf("update footer missing: %q", view)
 	}
 }
@@ -668,7 +668,7 @@ func TestDefaultModelDisplayUsesFetchingLabelWhileLoading(t *testing.T) {
 	if got := defaultModelDisplay(inputState{ModelsLoading: true}); got != "Fetching catalog..." {
 		t.Fatalf("unset loading display = %q", got)
 	}
-	if got := defaultModelDisplay(inputState{SelectedModel: "subconscious/foo", ModelsLoading: true}); got != "subconscious/foo" {
+	if got := defaultModelDisplay(inputState{SelectedModel: "pisetu/foo", ModelsLoading: true}); got != "pisetu/foo" {
 		t.Fatalf("selected loading display = %q", got)
 	}
 }

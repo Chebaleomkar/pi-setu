@@ -3,7 +3,7 @@ import test from 'node:test';
 
 import { LOGO_ART_SMALL, LOGO_GLYPH, renderBanner } from '../bin/branding.js';
 
-test('terminal banner uses the compact Subconscious Code logo', () => {
+test('terminal banner uses the compact Pi Setu logo', () => {
   const banner = renderBanner({
     isTTY: true,
     term: 'xterm-256color',
@@ -17,8 +17,5 @@ test('terminal banner uses the compact Subconscious Code logo', () => {
 });
 
 test('non-interactive banner remains compact', () => {
-  assert.equal(
-    renderBanner({ isTTY: false, color: false }),
-    '  Subconscious CLI',
-  );
+  assert.equal(renderBanner({ isTTY: false, color: false }), '  Pi Setu CLI');
 });

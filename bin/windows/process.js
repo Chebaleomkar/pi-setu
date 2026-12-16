@@ -260,8 +260,8 @@ export function powershellCommand(source, env = process.env) {
 
 export function openWindowsBrowser(url) {
   const invocation = powershellCommand(
-    'Start-Process -FilePath $env:SUBC_BROWSER_URL',
-    { ...process.env, SUBC_BROWSER_URL: url },
+    'Start-Process -FilePath $env:PISETU_BROWSER_URL',
+    { ...process.env, PISETU_BROWSER_URL: url },
   );
   return runWindows(invocation.command, invocation.args, {
     env: invocation.env,

@@ -18,8 +18,8 @@ function runInstall(
       HOME: home,
       GATEWAY_URL: gatewayUrl,
       API_KEY: 'test-copilot-key',
-      MODEL: 'subconscious/glm-5.3-marathon',
-      SUBCONSCIOUS_MODELS: 'subconscious/glm-5.3-marathon',
+      MODEL: 'pisetu/glm-5.3-marathon',
+      PISETU_MODELS: 'pisetu/glm-5.3-marathon',
       ...overrides,
     }),
   );
@@ -37,7 +37,7 @@ async function createVsCodeUserDirectory(home) {
 
 test('Copilot installer advertises thinking within the deployed context window', async () => {
   const home = await fs.mkdtemp(
-    path.join(os.tmpdir(), 'subc-copilot-install-'),
+    path.join(os.tmpdir(), 'pisetu-copilot-install-'),
   );
   try {
     const userDirectory = await createVsCodeUserDirectory(home);
@@ -51,7 +51,7 @@ test('Copilot installer advertises thinking within the deployed context window',
       ),
     );
     const provider = configuration.find(
-      ({ name }) => name === 'Subconscious Gateway',
+      ({ name }) => name === 'Pi Setu Gateway',
     );
     assert.ok(provider);
     assert.equal(provider.apiType, 'messages');
@@ -70,11 +70,13 @@ test('Copilot installer advertises thinking within the deployed context window',
 });
 
 test('Copilot enables vision for DeepSeek V4.1 without enabling it for other models', async () => {
-  const home = await fs.mkdtemp(path.join(os.tmpdir(), 'subc-copilot-vision-'));
-  const visionModel = 'subconscious/deepseek-v4.1-flash-marathon';
+  const home = await fs.mkdtemp(
+    path.join(os.tmpdir(), 'pisetu-copilot-vision-'),
+  );
+  const visionModel = 'pisetu/deepseek-v4.1-flash-marathon';
   const models = [
     visionModel,
-    'subconscious/deepseek-v4-flash-marathon',
+    'pisetu/deepseek-v4-flash-marathon',
     `${visionModel}-other`,
     'custom/model',
   ];
@@ -82,7 +84,7 @@ test('Copilot enables vision for DeepSeek V4.1 without enabling it for other mod
     const userDirectory = await createVsCodeUserDirectory(home);
     const result = await runInstall(home, 'https://gateway.example', {
       MODEL: visionModel,
-      SUBCONSCIOUS_MODELS: models.join('\n'),
+      PISETU_MODELS: models.join('\n'),
     });
     assert.equal(result.code, 0, result.stderr);
     const providers = JSON.parse(
@@ -91,9 +93,7 @@ test('Copilot enables vision for DeepSeek V4.1 without enabling it for other mod
         'utf8',
       ),
     );
-    const provider = providers.find(
-      ({ name }) => name === 'Subconscious Gateway',
-    );
+    const provider = providers.find(({ name }) => name === 'Pi Setu Gateway');
     assert.deepEqual(
       provider.models.map((model) => model.id),
       models,
@@ -107,13 +107,15 @@ test('Copilot enables vision for DeepSeek V4.1 without enabling it for other mod
 
 test('Copilot installer normalizes gateway origins and API paths', async () => {
   for (const gatewayUrl of [
-    'https://api-dev.subconscious.dev',
-    'https://api-dev.subconscious.dev/v1',
-    'https://api-dev.subconscious.dev/v1/chat/completions',
-    'https://api-dev.subconscious.dev/v1/responses',
-    'https://api-dev.subconscious.dev/v1/messages',
+    'https://api-dev.inference.paytm.com',
+    'https://api-dev.inference.paytm.com/v1',
+    'https://api-dev.inference.paytm.com/v1/chat/completions',
+    'https://api-dev.inference.paytm.com/v1/responses',
+    'https://api-dev.inference.paytm.com/v1/messages',
   ]) {
-    const home = await fs.mkdtemp(path.join(os.tmpdir(), 'subc-copilot-url-'));
+    const home = await fs.mkdtemp(
+      path.join(os.tmpdir(), 'pisetu-copilot-url-'),
+    );
     try {
       const userDirectory = await createVsCodeUserDirectory(home);
       const result = await runInstall(home, gatewayUrl);
@@ -125,11 +127,11 @@ test('Copilot installer normalizes gateway origins and API paths', async () => {
         ),
       );
       const provider = configuration.find(
-        ({ name }) => name === 'Subconscious Gateway',
+        ({ name }) => name === 'Pi Setu Gateway',
       );
       assert.equal(
         provider.models[0].url,
-        'https://api-dev.subconscious.dev/v1/messages',
+        'https://api-dev.inference.paytm.com/v1/messages',
       );
     } finally {
       await fs.rm(home, { recursive: true, force: true });
@@ -141,7 +143,7 @@ test('Copilot setup rejects malformed provider configuration without changing fi
   for (const original of ['{broken', '{}', 'null', '[null]', '["provider"]']) {
     for (const action of ['install', 'uninstall']) {
       const home = await fs.mkdtemp(
-        path.join(os.tmpdir(), 'subc-copilot-invalid-'),
+        path.join(os.tmpdir(), 'pisetu-copilot-invalid-'),
       );
       try {
         const directory = await createVsCodeUserDirectory(home);
@@ -166,17 +168,19 @@ test('Copilot setup rejects malformed provider configuration without changing fi
 });
 
 test('Copilot install and uninstall preserve user providers with similar names', async () => {
-  const home = await fs.mkdtemp(path.join(os.tmpdir(), 'subc-copilot-owned-'));
+  const home = await fs.mkdtemp(
+    path.join(os.tmpdir(), 'pisetu-copilot-owned-'),
+  );
   try {
     const directory = await createVsCodeUserDirectory(home);
     const file = path.join(directory, 'chatLanguageModels.json');
     const other = {
-      name: 'My Subconscious experiments',
+      name: 'My Pi Setu experiments',
       models: [{ id: 'custom' }],
     };
     await fs.writeFile(
       file,
-      JSON.stringify([other, { name: 'Subconscious Gateway', models: [] }]),
+      JSON.stringify([other, { name: 'Pi Setu Gateway', models: [] }]),
     );
     for (const action of ['install', 'install', 'uninstall']) {
       const result = await runInstall(
@@ -188,13 +192,11 @@ test('Copilot install and uninstall preserve user providers with similar names',
       assert.equal(result.code, 0, result.stderr);
       const providers = JSON.parse(await fs.readFile(file, 'utf8'));
       assert.deepEqual(
-        providers.filter(
-          (provider) => provider.name !== 'Subconscious Gateway',
-        ),
+        providers.filter((provider) => provider.name !== 'Pi Setu Gateway'),
         [other],
       );
       assert.equal(
-        providers.filter((provider) => provider.name === 'Subconscious Gateway')
+        providers.filter((provider) => provider.name === 'Pi Setu Gateway')
           .length,
         action === 'uninstall' ? 0 : 1,
       );
@@ -205,7 +207,7 @@ test('Copilot install and uninstall preserve user providers with similar names',
 });
 
 test('Copilot hook commands execute from home paths containing shell characters', async () => {
-  const root = await fs.mkdtemp(path.join(os.tmpdir(), 'subc-copilot-path-'));
+  const root = await fs.mkdtemp(path.join(os.tmpdir(), 'pisetu-copilot-path-'));
   const home = path.join(root, `space & "quote" 'apostrophe' home`);
   try {
     await createVsCodeUserDirectory(home);
@@ -214,7 +216,7 @@ test('Copilot hook commands execute from home paths containing shell characters'
       assert.equal(result.code, 0, result.stderr);
       const hooks = JSON.parse(
         await fs.readFile(
-          path.join(home, '.copilot', 'hooks', 'subconscious-hooks.json'),
+          path.join(home, '.copilot', 'hooks', 'pisetu-hooks.json'),
           'utf8',
         ),
       );
@@ -243,10 +245,10 @@ test('Copilot hook commands execute from home paths containing shell characters'
 // UserPromptSubmit, and a pending-compaction marker for one session.
 async function writeOldHooks(home) {
   const hooksDir = path.join(home, '.copilot', 'hooks');
-  const command = `'${path.join(hooksDir, 'subconscious-hook.sh')}'`;
+  const command = `'${path.join(hooksDir, 'pisetu-hook.sh')}'`;
   await fs.mkdir(hooksDir, { recursive: true });
   await fs.writeFile(
-    path.join(hooksDir, 'subconscious-hooks.json'),
+    path.join(hooksDir, 'pisetu-hooks.json'),
     JSON.stringify({
       version: 1,
       hooks: {
@@ -255,13 +257,15 @@ async function writeOldHooks(home) {
       },
     }),
   );
-  const pending = path.join(home, '.copilot', 'subconscious-compact-pending');
+  const pending = path.join(home, '.copilot', 'pisetu-compact-pending');
   await fs.mkdir(pending, { recursive: true });
   await fs.writeFile(path.join(pending, 'session'), '1\n');
 }
 
 test('Copilot install writes only the prompt hook and no compaction state', async () => {
-  const home = await fs.mkdtemp(path.join(os.tmpdir(), 'subc-copilot-fresh-'));
+  const home = await fs.mkdtemp(
+    path.join(os.tmpdir(), 'pisetu-copilot-fresh-'),
+  );
   try {
     await createVsCodeUserDirectory(home);
     const result = await runInstall(home);
@@ -269,15 +273,15 @@ test('Copilot install writes only the prompt hook and no compaction state', asyn
     const copilot = path.join(home, '.copilot');
     assert.deepEqual((await fs.readdir(copilot)).sort(), [
       'hooks',
-      'subconscious-hooks.env',
+      'pisetu-hooks.env',
     ]);
     assert.deepEqual((await fs.readdir(path.join(copilot, 'hooks'))).sort(), [
-      'subconscious-hook.sh',
-      'subconscious-hooks.json',
+      'pisetu-hook.sh',
+      'pisetu-hooks.json',
     ]);
     const hooks = JSON.parse(
       await fs.readFile(
-        path.join(copilot, 'hooks', 'subconscious-hooks.json'),
+        path.join(copilot, 'hooks', 'pisetu-hooks.json'),
         'utf8',
       ),
     );
@@ -288,7 +292,7 @@ test('Copilot install writes only the prompt hook and no compaction state', asyn
 });
 
 test('Copilot install over an old install drops PreCompact and its markers', async () => {
-  const home = await fs.mkdtemp(path.join(os.tmpdir(), 'subc-copilot-old-'));
+  const home = await fs.mkdtemp(path.join(os.tmpdir(), 'pisetu-copilot-old-'));
   try {
     await createVsCodeUserDirectory(home);
     await writeOldHooks(home);
@@ -296,13 +300,13 @@ test('Copilot install over an old install drops PreCompact and its markers', asy
     assert.equal(result.code, 0, result.stderr);
     const hooks = JSON.parse(
       await fs.readFile(
-        path.join(home, '.copilot', 'hooks', 'subconscious-hooks.json'),
+        path.join(home, '.copilot', 'hooks', 'pisetu-hooks.json'),
         'utf8',
       ),
     );
     assert.deepEqual(Object.keys(hooks.hooks), ['UserPromptSubmit']);
     await assert.rejects(
-      fs.access(path.join(home, '.copilot', 'subconscious-compact-pending')),
+      fs.access(path.join(home, '.copilot', 'pisetu-compact-pending')),
     );
   } finally {
     await fs.rm(home, { recursive: true, force: true });
@@ -310,7 +314,7 @@ test('Copilot install over an old install drops PreCompact and its markers', asy
 });
 
 test('Copilot uninstall removes an old install with its markers', async () => {
-  const home = await fs.mkdtemp(path.join(os.tmpdir(), 'subc-copilot-un-'));
+  const home = await fs.mkdtemp(path.join(os.tmpdir(), 'pisetu-copilot-un-'));
   try {
     await createVsCodeUserDirectory(home);
     await writeOldHooks(home);
@@ -327,7 +331,7 @@ test('Copilot uninstall removes an old install with its markers', async () => {
 });
 
 test('the Copilot hook ignores PreCompact and posts only conversation_ensure', async () => {
-  const home = await fs.mkdtemp(path.join(os.tmpdir(), 'subc-copilot-hook-'));
+  const home = await fs.mkdtemp(path.join(os.tmpdir(), 'pisetu-copilot-hook-'));
   try {
     const bin = path.join(home, 'bin');
     const log = path.join(home, 'curl.log');
@@ -354,8 +358,8 @@ test('the Copilot hook ignores PreCompact and posts only conversation_ensure', a
           ...process.env,
           HOME: home,
           PATH: `${bin}:${process.env.PATH}`,
-          SUBCONSCIOUS_GATEWAY_URL: 'https://gateway.example',
-          SUBCONSCIOUS_API_KEY: 'sk-test',
+          PISETU_GATEWAY_URL: 'https://gateway.example',
+          PISETU_API_KEY: 'sk-test',
         },
       });
     for (const event of ['PreCompact', 'UserPromptSubmit']) {
@@ -377,7 +381,7 @@ test('the Copilot hook ignores PreCompact and posts only conversation_ensure', a
       },
     ]);
     await assert.rejects(
-      fs.access(path.join(home, '.copilot', 'subconscious-compact-pending')),
+      fs.access(path.join(home, '.copilot', 'pisetu-compact-pending')),
     );
   } finally {
     await fs.rm(home, { recursive: true, force: true });

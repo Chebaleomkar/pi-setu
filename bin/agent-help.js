@@ -72,24 +72,24 @@ function printSettings(agent, profile) {
 function printSetupHints(agent, profile) {
   const command = agentCommandName(agent);
   console.log(
-    `\n  Edit the env file with ${c.cyan}subc -p ${profile?.name || 'default'} config edit${c.reset}.`,
+    `\n  Edit the env file with ${c.cyan}pisetu -p ${profile?.name || 'default'} config edit${c.reset}.`,
   );
   if (agentBinary(agent)) {
     const { command: install, url } = installAdvice(agent);
     const how = install
       ? `with ${c.cyan}${install}${c.reset}, or see ${c.cyan}${url}${c.reset}`
       : `from ${c.cyan}${url}${c.reset}`;
-    console.log(`  subc doesn't install ${agent.name}. Install it ${how}.`);
+    console.log(`  pisetu doesn't install ${agent.name}. Install it ${how}.`);
   }
   const actions = agentSetupActions(agent);
   if (actions.includes('install')) {
     console.log(
-      `  Install the persistent integration with ${c.cyan}subc ${command} install${c.reset}.`,
+      `  Install the persistent integration with ${c.cyan}pisetu ${command} install${c.reset}.`,
     );
   }
   if (actions.includes('uninstall')) {
     console.log(
-      `  Remove it with ${c.cyan}subc ${command} uninstall${c.reset}.`,
+      `  Remove it with ${c.cyan}pisetu ${command} uninstall${c.reset}.`,
     );
   }
 }
@@ -97,7 +97,7 @@ function printSetupHints(agent, profile) {
 export function printAgentHelp(agent, profile) {
   const options = helpOptions(agent);
   const width = Math.max(0, ...options.map(([option]) => option.length));
-  console.log(`\n  ${c.bold}${agent.name} + Subconscious${c.reset}\n`);
+  console.log(`\n  ${c.bold}${agent.name} + Pi Setu${c.reset}\n`);
   console.log(`  ${agent.help.behavior}\n`);
   console.log(`  ${c.bold}Usage${c.reset}\n    ${agent.help.usage}\n`);
   if (options.length) {

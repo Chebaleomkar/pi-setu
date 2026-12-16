@@ -18,7 +18,7 @@ import {
 test('the Codex version gate matches the runbook semantics', () => {
   // The Windows launcher probes `codex --version` and decides whether the
   // exclude list reaches snapshots at all (openai/codex#48099, first in
-  // 0.158.0); the parse and the comparison mirror run.sh's subc_version_lt.
+  // 0.158.0); the parse and the comparison mirror run.sh's pisetu_version_lt.
   assert.equal(parseCodexVersion('codex-cli 0.175.0\n'), '0.175.0');
   assert.equal(parseCodexVersion('codex-cli 0.158.0-rc.2'), '0.158.0-rc.2');
   assert.equal(parseCodexVersion(''), '');
@@ -80,11 +80,11 @@ test('the top-level exclude list parses in every common form', () => {
         'exclude = [',
         '  "FIRST",',
         '  "SECOND",  # trailing comment',
-        '  "SUBCONSCIOUS_API_KEY",',
+        '  "PISETU_API_KEY",',
         ']',
       ].join('\n'),
     ),
-    { status: 'ok', names: ['FIRST', 'SECOND', 'SUBCONSCIOUS_API_KEY'] },
+    { status: 'ok', names: ['FIRST', 'SECOND', 'PISETU_API_KEY'] },
   );
   // The dotted top-level key, quoted keys, quoted headers, and literal
   // strings are all the same setting.
@@ -197,13 +197,13 @@ test('a policy this reader cannot be certain of is unparsable', () => {
   unparsable('shell_environment_policy = { inherit_environment = true }\n');
 });
 
-test('unionExclude keeps subc names first and drops duplicates', () => {
+test('unionExclude keeps pisetu names first and drops duplicates', () => {
   assert.deepEqual(unionExclude(['A', 'B'], ['B', 'C', 'C']), ['A', 'B', 'C']);
   assert.deepEqual(unionExclude(['A'], []), ['A']);
 });
 
 test('codexExcludeNames reads every config.toml layer Codex might apply', async (t) => {
-  const root = await fs.mkdtemp(path.join(os.tmpdir(), 'subc-env-policy-'));
+  const root = await fs.mkdtemp(path.join(os.tmpdir(), 'pisetu-env-policy-'));
   t.after(() => fs.rm(root, { recursive: true, force: true }));
   const dir = path.join(root, 'codex-home');
   await fs.mkdir(dir, { recursive: true });
@@ -222,7 +222,7 @@ test('codexExcludeNames reads every config.toml layer Codex might apply', async 
     status: 'ok',
     names: ['A'],
   });
-  // CODEX_DIR points the same way subc's own tooling prints it.
+  // CODEX_DIR points the same way pisetu's own tooling prints it.
   assert.deepEqual(codexExcludeNames({ CODEX_DIR: dir }, root, root), {
     status: 'ok',
     names: ['A'],
@@ -284,9 +284,9 @@ test('codexExcludeNames reads profile config files, failing closed on one it can
   // from the codex home when that profile is selected (verified on
   // codex-cli 0.166.0, which reports a [shell_environment_policy] error in
   // the file), so its exclude list is a layer a -c override would replace.
-  // subc cannot know which profile a launch selects — the passthrough args
+  // pisetu cannot know which profile a launch selects — the passthrough args
   // or the user's own config choose it — so every profile file is unioned.
-  const root = await fs.mkdtemp(path.join(os.tmpdir(), 'subc-env-policy-'));
+  const root = await fs.mkdtemp(path.join(os.tmpdir(), 'pisetu-env-policy-'));
   t.after(() => fs.rm(root, { recursive: true, force: true }));
   const dir = path.join(root, 'codex-home');
   await fs.mkdir(dir, { recursive: true });
@@ -301,7 +301,7 @@ test('codexExcludeNames reads profile config files, failing closed on one it can
     '[shell_environment_policy]\nexclude = ["P1"]\n',
   );
   // Profile files are read sorted, after config.toml; duplicates are
-  // removed later, when the names join subc's own list.
+  // removed later, when the names join pisetu's own list.
   await fs.writeFile(
     path.join(dir, 'personal.config.toml'),
     '[shell_environment_policy]\nexclude = ["P2"]\n',
@@ -323,7 +323,7 @@ test('codexExcludeNames reads profile config files, failing closed on one it can
     'unparsable',
   );
 });
-test('extraExcludeNames dedupes the caller names minus subc own', () => {
+test('extraExcludeNames dedupes the caller names minus pisetu own', () => {
   assert.deepEqual(extraExcludeNames(['A', 'B'], ['B', 'C', 'C', 'A', 'D']), [
     'C',
     'D',
@@ -331,15 +331,10 @@ test('extraExcludeNames dedupes the caller names minus subc own', () => {
   assert.deepEqual(extraExcludeNames(['A'], []), []);
 });
 
-const OURS = [
-  'SUBCONSCIOUS_API_KEY',
-  'CODEX_API_KEY',
-  'API_KEY',
-  'SUBC_API_KEY',
-];
+const OURS = ['PISETU_API_KEY', 'CODEX_API_KEY', 'API_KEY', 'PI_SETU_API_KEY'];
 
 test('the launch env carries the exclude union for the passthrough guard', () => {
-  // userExcludeFragmentNames decodes the ${SUBC_CODEX_USER_EXCLUDES}
+  // userExcludeFragmentNames decodes the ${PISETU_CODEX_USER_EXCLUDES}
   // fragments the agent.json template splices into its exclude value, so
   // a caller holding the rendered env rebuilds the union without reading
   // the user's config files again.
@@ -352,14 +347,14 @@ test('the launch env carries the exclude union for the passthrough guard', () =>
     'THEIR_FIRST',
     'THEIR_SECOND',
   ]);
-  // snapshotExcludeUnion rebuilds subc's list from the launch env, or
+  // snapshotExcludeUnion rebuilds pisetu's list from the launch env, or
   // reports that the launch passes no override at all.
   assert.deepEqual(snapshotExcludeUnion({}), OURS);
   assert.deepEqual(
-    snapshotExcludeUnion({ SUBC_CODEX_USER_EXCLUDES: ',"MY_CUSTOM_VALUE"' }),
+    snapshotExcludeUnion({ PISETU_CODEX_USER_EXCLUDES: ',"MY_CUSTOM_VALUE"' }),
     [...OURS, 'MY_CUSTOM_VALUE'],
   );
-  assert.equal(snapshotExcludeUnion({ SUBC_CODEX_SNAPSHOT_OFF: '1' }), null);
+  assert.equal(snapshotExcludeUnion({ PISETU_CODEX_SNAPSHOT_OFF: '1' }), null);
 });
 
 test('the passthrough guard merges a user exclude list into the union', () => {
@@ -396,7 +391,7 @@ test('the passthrough guard merges a user exclude list into the union', () => {
       `--config=shell_environment_policy.exclude=${JSON.stringify([...union, 'B'])}`,
     ],
   );
-  // A duplicate of subc's own name is dropped, theirs kept once.
+  // A duplicate of pisetu's own name is dropped, theirs kept once.
   assert.deepEqual(
     guardCodexPassthroughArgs(
       ['-c', 'shell_environment_policy.exclude=["API_KEY","THEIRS"]'],

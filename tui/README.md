@@ -1,9 +1,9 @@
-# Subconscious native TUI
+# Pi Setu native TUI
 
-`subc` with no arguments opens this Go application when attached to a terminal.
+`pisetu` with no arguments opens this Go application when attached to a terminal.
 It presents the coding-agent registry, active profile, live model catalog, and
 account/configuration commands. The selected action is returned to the existing
-Node command engine, which keeps all explicit `subc <command>` behavior stable.
+Node command engine, which keeps all explicit `pisetu <command>` behavior stable.
 
 ## Development
 

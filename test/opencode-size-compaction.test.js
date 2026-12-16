@@ -14,14 +14,14 @@ function request(overrides = {}) {
   return {
     kind: 'primary',
     sessionID: 'ses_1',
-    model: 'subconscious/glm-5.3',
+    model: 'pisetu/glm-5.3',
     bytes: LIMIT + 1,
     compacting: new Set(),
     ...overrides,
   };
 }
 
-test('compacts a main-session request to Subconscious over the limit', () => {
+test('compacts a main-session request to Pi Setu over the limit', () => {
   assert.equal(shouldCompact(request(), LIMIT), true);
 });
 
@@ -56,14 +56,14 @@ test('leaves other providers and requests without a session alone', () => {
 
 test('defaults to 32 MiB', () => {
   assert.equal(DEFAULT_COMPACT_AT_MIB, 32);
-  if (process.env.SUBCONSCIOUS_COMPACT_AT_MIB === undefined) {
+  if (process.env.PISETU_COMPACT_AT_MIB === undefined) {
     assert.equal(COMPACT_AT_BYTES, 32 * MIB);
   }
 });
 
 function limitWith(value) {
-  const env = { ...process.env, SUBCONSCIOUS_COMPACT_AT_MIB: value };
-  if (value === undefined) delete env.SUBCONSCIOUS_COMPACT_AT_MIB;
+  const env = { ...process.env, PISETU_COMPACT_AT_MIB: value };
+  if (value === undefined) delete env.PISETU_COMPACT_AT_MIB;
   const out = execFileSync(
     process.execPath,
     [
@@ -76,7 +76,7 @@ function limitWith(value) {
   return Number(out.trim());
 }
 
-test('SUBCONSCIOUS_COMPACT_AT_MIB sets the limit, and a bad value keeps the default', () => {
+test('PISETU_COMPACT_AT_MIB sets the limit, and a bad value keeps the default', () => {
   assert.equal(limitWith('8'), 8 * MIB);
   assert.equal(limitWith('0.5'), 0.5 * MIB);
   assert.equal(limitWith('0'), 32 * MIB);

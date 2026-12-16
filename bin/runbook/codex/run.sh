@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Write the temporary Codex model catalog, remove the hooks that older subc
-# versions installed, then start the codex argv subc built. Nothing is written
+# Write the temporary Codex model catalog, remove the hooks that older pisetu
+# versions installed, then start the codex argv pisetu built. Nothing is written
 # to ~/.codex/config.toml.
 #
 # This needs a gateway that round-trips Codex's namespaced tools. Codex sends
@@ -18,7 +18,7 @@ source "${SCRIPT_DIR}/../lib.sh"
 # optional -prerelease suffix. A pre-release sorts before its own release;
 # the gate never compares two pre-releases, so their mutual order is not
 # needed here.
-subc_version_lt() {
+pisetu_version_lt() {
   local a="$1" b="$2" IFS='.'
   local a_core="${a%%-*}" b_core="${b%%-*}"
   set -- $a_core
@@ -36,19 +36,19 @@ subc_version_lt() {
 # The installed Codex version, pre-release suffix included, or empty when it
 # cannot be read. The probe reads no stdin, so a headless caller's input is
 # left for the agent.
-subc_codex_version() {
+pisetu_codex_version() {
   codex --version </dev/null 2>/dev/null |
     grep -oE '[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?' | head -n 1 || true
 }
 
 # An ambiguous policy disables snapshots. Drop only the template override to preserve the user's settings.
-if [[ "${SUBC_CODEX_SNAPSHOT_OFF:-}" == "1" ]]; then
+if [[ "${PISETU_CODEX_SNAPSHOT_OFF:-}" == "1" ]]; then
   rewritten=()
   index=0
   dropped=0
   for word in "$@"; do
     if
-      [[ $index -lt ${SUBC_TEMPLATE_WORDS:-0} ]] &&
+      [[ $index -lt ${PISETU_TEMPLATE_WORDS:-0} ]] &&
       [[ "$word" == shell_environment_policy.exclude=* ]]
     then
       dropped=1
@@ -68,25 +68,25 @@ if [[ "${SUBC_CODEX_SNAPSHOT_OFF:-}" == "1" ]]; then
   done
   set -- ${rewritten[@]+"${rewritten[@]}"}
   if [[ $dropped -eq 1 ]]; then
-    SUBC_TEMPLATE_WORDS=$(( ${SUBC_TEMPLATE_WORDS:-0} - 2 ))
+    PISETU_TEMPLATE_WORDS=$(( ${PISETU_TEMPLATE_WORDS:-0} - 2 ))
   fi
 fi
 
-version="$(subc_codex_version)"
+version="$(pisetu_codex_version)"
 
 if
   [ -z "$version" ] ||
-  subc_version_lt "$version" "0.158.0" ||
-  [ "${SUBC_CODEX_SNAPSHOT_OFF:-}" = "1" ]
+  pisetu_version_lt "$version" "0.158.0" ||
+  [ "${PISETU_CODEX_SNAPSHOT_OFF:-}" = "1" ]
 then
   # Keep the inserted config inside the template prefix for catalog substitution.
   set -- "${1:?codex argv is empty}" -c features.shell_snapshot=false "${@:2}"
-  SUBC_TEMPLATE_WORDS=$(( ${SUBC_TEMPLATE_WORDS:-0} + 2 ))
+  PISETU_TEMPLATE_WORDS=$(( ${PISETU_TEMPLATE_WORDS:-0} + 2 ))
 fi
 
 # Internal snapshot-policy plumbing must not reach the Codex environment,
 # which its shell snapshots would persist.
-unset SUBC_CODEX_SNAPSHOT_OFF SUBC_CODEX_USER_EXCLUDES
+unset PISETU_CODEX_SNAPSHOT_OFF PISETU_CODEX_USER_EXCLUDES
 
 write_model_catalog() {
   local catalog_file="$1" model_id vision_fields index=0 multi_agent_json="null"
@@ -100,7 +100,7 @@ write_model_catalog() {
       # Codex assumes ["text", "image"] when the field is missing, so a
       # text-only model must say so or Codex sends it images anyway.
       vision_fields=', "input_modalities": ["text"]'
-      if subc_model_supports_vision "$model_id"; then
+      if pisetu_model_supports_vision "$model_id"; then
         vision_fields=', "input_modalities": ["text", "image"]'
       fi
       if [[ "$index" -gt 0 ]]; then
@@ -110,7 +110,7 @@ write_model_catalog() {
     {
       "slug": "${model_id}",
       "display_name": "${model_id}",
-      "description": "Subconscious API Gateway model ${model_id}",
+      "description": "Pi Setu API Gateway model ${model_id}",
       "context_window": ${CODEX_CONTEXT_WINDOW},
       "max_context_window": ${CODEX_MAX_CONTEXT_WINDOW},
       "auto_compact_token_limit": ${CODEX_AUTO_COMPACT_TOKEN_LIMIT},
@@ -148,7 +148,7 @@ write_model_catalog() {
     }
 EOF
       index=$((index + 1))
-    done <<< "$SUBC_MODEL_IDS"
+    done <<< "$PISETU_MODEL_IDS"
     printf '\n  ]\n}\n'
   } >"$catalog_file"
 }
@@ -169,18 +169,18 @@ replace_model_catalog() {
 }
 
 # A protocol launch is one a host such as T3 Code starts many times to probe
-# Codex (`subc t3`). It sets SUBC_CODEX_PROTOCOL_LAUNCH=1 and
-# SUBC_CODEX_CATALOG_FILE, and reuses one catalog file instead of a new temp
-# file per probe. It skips the hook cleanup below: `subc t3 install` already
+# Codex (`pisetu t3`). It sets PISETU_CODEX_PROTOCOL_LAUNCH=1 and
+# PISETU_CODEX_CATALOG_FILE, and reuses one catalog file instead of a new temp
+# file per probe. It skips the hook cleanup below: `pisetu t3 install` already
 # removed what older versions left. Every other launch leaves both unset.
-if [[ "${SUBC_CODEX_PROTOCOL_LAUNCH:-}" == "1" ]]; then
-  CATALOG_FILE="${SUBC_CODEX_CATALOG_FILE:?protocol launches need SUBC_CODEX_CATALOG_FILE}"
-  unset SUBC_CODEX_PROTOCOL_LAUNCH SUBC_CODEX_CATALOG_FILE
+if [[ "${PISETU_CODEX_PROTOCOL_LAUNCH:-}" == "1" ]]; then
+  CATALOG_FILE="${PISETU_CODEX_CATALOG_FILE:?protocol launches need PISETU_CODEX_CATALOG_FILE}"
+  unset PISETU_CODEX_PROTOCOL_LAUNCH PISETU_CODEX_CATALOG_FILE
   replace_model_catalog "$CATALOG_FILE"
-  subc_exec "{tempFile}" "$CATALOG_FILE" -- "$@"
+  pisetu_exec "{tempFile}" "$CATALOG_FILE" -- "$@"
 fi
 
-# Remove the compaction hooks older subc versions merged into hooks.json.
+# Remove the compaction hooks older pisetu versions merged into hooks.json.
 # This writes nothing when none are left.
 # shellcheck source=legacy-hooks.sh
 source "${SCRIPT_DIR}/legacy-hooks.sh"
@@ -193,4 +193,4 @@ fi
 CATALOG_FILE="$(mktemp -t codex-model-catalog.XXXXXX.json)"
 write_model_catalog "$CATALOG_FILE"
 
-subc_exec "{tempFile}" "$CATALOG_FILE" -- "$@"
+pisetu_exec "{tempFile}" "$CATALOG_FILE" -- "$@"

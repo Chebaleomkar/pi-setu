@@ -1,13 +1,13 @@
 # shellcheck shell=bash
-# subc sets every value a runbook reads, so a runbook declares no defaults
+# pisetu sets every value a runbook reads, so a runbook declares no defaults
 # of its own.
 
 # Exact IDs only: similarly named models do not inherit capabilities.
-subc_model_supports_vision() {
+pisetu_model_supports_vision() {
   local model
   while IFS= read -r model; do
     [[ -n "$model" && "$model" == "${1:-}" ]] && return 0
-  done <<< "${SUBC_VISION_MODELS:-}"
+  done <<< "${PISETU_VISION_MODELS:-}"
   return 1
 }
 
@@ -26,7 +26,7 @@ subc_model_supports_vision() {
 # ships 3.2) keeps backslashes in a replacement literal, which turns every
 # quote in the value into \'\'\' and corrupts the file exactly the same way
 # the raw interpolation did.
-subc_shell_quote() {
+pisetu_shell_quote() {
   local rest=$1 quoted=
   while [[ $rest == *"'"* ]]; do
     quoted+="${rest%%"'"*}"
@@ -37,16 +37,16 @@ subc_shell_quote() {
 }
 
 # One `export NAME=VALUE` line, quoted.
-subc_env_line() {
-  printf 'export %s=%s\n' "$1" "$(subc_shell_quote "$2")"
+pisetu_env_line() {
+  printf 'export %s=%s\n' "$1" "$(pisetu_shell_quote "$2")"
 }
 
-# Replace this shell with the agent argv subc built:
-#   subc_exec [PLACEHOLDER VALUE]... -- ARGV...
-# Only the first SUBC_TEMPLATE_WORDS words came from the agent's argv
+# Replace this shell with the agent argv pisetu built:
+#   pisetu_exec [PLACEHOLDER VALUE]... -- ARGV...
+# Only the first PISETU_TEMPLATE_WORDS words came from the agent's argv
 # template; passed-through arguments and the prompt after them are never
 # rewritten, whatever they contain.
-subc_exec() {
+pisetu_exec() {
   local names=() values=() argv=() word index=0 i
   while [[ $# -gt 0 && "$1" != "--" ]]; do
     names+=("$1")
@@ -54,8 +54,8 @@ subc_exec() {
     shift 2
   done
   shift
-  local limit="${SUBC_TEMPLATE_WORDS:-0}"
-  unset SUBC_TEMPLATE_WORDS SUBC_MODEL_IDS SUBC_VISION_MODELS
+  local limit="${PISETU_TEMPLATE_WORDS:-0}"
+  unset PISETU_TEMPLATE_WORDS PISETU_MODEL_IDS PISETU_VISION_MODELS
   for word in "$@"; do
     if [[ "$index" -lt "$limit" ]]; then
       for ((i = 0; i < ${#names[@]}; i++)); do

@@ -51,31 +51,31 @@ test('parseUpgradeArgs accepts --latest and rejects unknown flags', () => {
 test('detectInstallCommand picks the package manager from the install path', () => {
   assert.equal(
     detectInstallCommand(
-      '/Users/me/Library/pnpm/global/5/.pnpm/subconscious-cli@4.0.0/bin/upgrade.js',
+      '/Users/me/Library/pnpm/global/5/.pnpm/pi-setu-cli@4.0.0/bin/upgrade.js',
     ),
     `pnpm add -g ${PACKAGE_NAME}@latest`,
   );
   assert.equal(
     detectInstallCommand(
-      '/Users/me/.yarn/berry/global/node_modules/subconscious-cli/bin/upgrade.js',
+      '/Users/me/.yarn/berry/global/node_modules/pi-setu-cli/bin/upgrade.js',
     ),
     `yarn global add ${PACKAGE_NAME}@latest`,
   );
   assert.equal(
     detectInstallCommand(
-      '/Users/me/.bun/install/global/node_modules/subconscious-cli/bin/upgrade.js',
+      '/Users/me/.bun/install/global/node_modules/pi-setu-cli/bin/upgrade.js',
     ),
     `bun add -g ${PACKAGE_NAME}@latest`,
   );
   assert.equal(
     detectInstallCommand(
-      '/usr/local/lib/node_modules/subconscious-cli/bin/upgrade.js',
+      '/usr/local/lib/node_modules/pi-setu-cli/bin/upgrade.js',
     ),
     `npm install -g --prefix /usr/local ${PACKAGE_NAME}@latest`,
   );
 });
 
-test('printLoginUpgradeWarning tells the user to run subc upgrade --latest', () => {
+test('printLoginUpgradeWarning tells the user to run pisetu upgrade --latest', () => {
   const lines = [];
   const orig = console.error;
   console.error = (msg = '') => lines.push(String(msg));
@@ -86,10 +86,10 @@ test('printLoginUpgradeWarning tells the user to run subc upgrade --latest', () 
   }
   const text = lines.join('\n');
   assert.match(text, /Upgrade to version 4\.0 to login/);
-  assert.match(text, /subc upgrade --latest/);
+  assert.match(text, /pisetu upgrade --latest/);
 });
 
-test('subc upgrade prompts, and --latest skips the prompt', async () => {
+test('pisetu upgrade prompts, and --latest skips the prompt', async () => {
   let asked = '';
   let installed = 0;
 
@@ -123,7 +123,7 @@ test('subc upgrade prompts, and --latest skips the prompt', async () => {
   assert.equal(installed, 2);
 });
 
-test('subc upgrade without a TTY points at --latest', async () => {
+test('pisetu upgrade without a TTY points at --latest', async () => {
   const errors = [];
   const orig = console.error;
   const prevExit = process.exitCode;
@@ -136,7 +136,7 @@ test('subc upgrade without a TTY points at --latest', async () => {
       },
     });
     assert.equal(process.exitCode, 1);
-    assert.match(errors.join('\n'), /subc upgrade --latest/);
+    assert.match(errors.join('\n'), /pisetu upgrade --latest/);
   } finally {
     console.error = orig;
     process.exitCode = prevExit ?? 0;
@@ -174,7 +174,7 @@ test('installLatest upgrades a prerelease install to its release', async () => {
     const ok = await installLatest({
       currentVersion: '4.1.0-windows.0',
       fetchLatest: async () => '4.1.0',
-      command: 'npm install -g subconscious-cli@latest',
+      command: 'npm install -g pi-setu-cli@latest',
       install: async () => {
         installed = true;
         return true;
@@ -201,7 +201,7 @@ test('installLatest installs anyway when npm returns a non-semver version', asyn
     const ok = await installLatest({
       currentVersion: '6.0.1',
       fetchLatest: async () => '6.1',
-      command: 'npm install -g subconscious-cli@latest',
+      command: 'npm install -g pi-setu-cli@latest',
       install: async () => {
         installed = true;
         return true;
@@ -230,7 +230,7 @@ test('installLatest installs when the current version is not semver', async () =
     const ok = await installLatest({
       currentVersion: '6.0',
       fetchLatest: async () => '6.0.1',
-      command: 'npm install -g subconscious-cli@latest',
+      command: 'npm install -g pi-setu-cli@latest',
       install: async () => {
         installed = true;
         return true;
@@ -255,7 +255,7 @@ test('installLatest fails when the installed version is not semver', async () =>
     const ok = await installLatest({
       currentVersion: '6.0.0',
       fetchLatest: async () => '6.0.1',
-      command: 'npm install -g subconscious-cli@latest',
+      command: 'npm install -g pi-setu-cli@latest',
       install: async () => true,
       readVersion: async () => '6.0',
     });
@@ -277,7 +277,7 @@ test('installLatest rejects a successful command when this installation stays ol
       fetchLatest: async () => '4.0.16',
       install: async () => true,
       readVersion: async () => '4.0.10',
-      command: 'npm install -g --prefix /expected subconscious-cli@latest',
+      command: 'npm install -g --prefix /expected pi-setu-cli@latest',
     });
     assert.equal(ok, false);
     assert.match(errors.join('\n'), /still 4\.0\.10/);
@@ -291,11 +291,11 @@ test('cli help lists upgrade and reports the package version', async () => {
   const help = await runCli(['help']);
   assert.equal(help.code, 0, help.stderr);
   assert.match(help.stdout, /upgrade/);
-  assert.match(help.stdout, /subc upgrade --latest/);
+  assert.match(help.stdout, /pisetu upgrade --latest/);
 
   const upgradeHelp = await runCli(['upgrade', 'help']);
   assert.equal(upgradeHelp.code, 0, upgradeHelp.stderr);
-  assert.match(upgradeHelp.stdout, /subc upgrade --latest/);
+  assert.match(upgradeHelp.stdout, /pisetu upgrade --latest/);
 
   const version = await runCli(['-v']);
   assert.equal(version.code, 0, version.stderr);

@@ -25,7 +25,7 @@ jobs:
     runs-on: ubuntu-latest
     # id-token: write lets npm exchange this job's OIDC token for a short-lived
     # publish credential. The trusted publisher on npmjs.com must name this
-    # file (npm-publish.yml), org subconscious-systems, repo subconscious,
+    # file (npm-publish.yml), org paytm, repo pisetu,
     # with no environment, and must allow direct npm publish.
     permissions:
       id-token: write
@@ -50,7 +50,7 @@ jobs:
       - name: Publish to npm
         run: npm publish --access public
         env:
-          SUBCONSCIOUS_RELEASE_AUTOMATION: "1"
+          PISETU_RELEASE_AUTOMATION: "1"
       - name: Record embedded module versions
         run: |
           files=(bin/native/*)

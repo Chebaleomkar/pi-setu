@@ -12,10 +12,10 @@ import { detectInstallTarget } from '../bin/update-check.js';
 const SCRIPT = fileURLToPath(new URL('../scripts/install.sh', import.meta.url));
 const skip = process.platform === 'win32';
 
-/** A file:// registry that serves fake subconscious-cli releases. */
+/** A file:// registry that serves fake pi-setu-cli releases. */
 async function fakeRegistry(root) {
   const registry = path.join(root, 'registry');
-  const versions = path.join(registry, 'subconscious-cli');
+  const versions = path.join(registry, 'pi-setu-cli');
   await fs.mkdir(versions, { recursive: true });
   const publish = async (
     version,
@@ -25,22 +25,22 @@ async function fakeRegistry(root) {
     await fs.mkdir(path.join(src, 'package/bin/native'), { recursive: true });
     await fs.writeFile(
       path.join(src, 'package/package.json'),
-      JSON.stringify({ name: 'subconscious-cli', version }),
+      JSON.stringify({ name: 'pi-setu-cli', version }),
     );
     await fs.writeFile(
       path.join(src, 'package/bin/cli.js'),
       `#!/usr/bin/env node\n${failAfterSwap ? "if (!__filename.includes('/extract/')) process.exit(3);\n" : ''}console.log(${JSON.stringify(version)});\n`,
     );
-    await fs.writeFile(path.join(src, 'package/bin/native/subc-tui'), 'x', {
+    await fs.writeFile(path.join(src, 'package/bin/native/pisetu-tui'), 'x', {
       mode: 0o644,
     });
-    const tarball = path.join(registry, `subconscious-cli-${version}.tgz`);
+    const tarball = path.join(registry, `pi-setu-cli-${version}.tgz`);
     execFileSync('tar', ['-czf', tarball, '-C', src, 'package']);
     const digest = createHash('sha512')
       .update(readFileSync(tarball))
       .digest('base64');
     const meta = JSON.stringify({
-      name: 'subconscious-cli',
+      name: 'pi-setu-cli',
       version,
       engines: { node: engine },
       dist: {
@@ -62,7 +62,7 @@ function install(root, registry, extra = {}) {
       HOME: home,
       PATH: `${path.dirname(process.execPath)}:/usr/bin:/bin`,
       SHELL: '/bin/zsh',
-      SUBC_REGISTRY: registry,
+      PISETU_REGISTRY: registry,
       ...extra,
     },
   });
@@ -72,34 +72,34 @@ test('install.sh installs, upgrades, and records how it installed', {
   skip,
 }, async () => {
   const root = realpathSync(
-    await fs.mkdtemp(path.join(os.tmpdir(), 'subc-install-')),
+    await fs.mkdtemp(path.join(os.tmpdir(), 'pisetu-install-')),
   );
   const registry = await fakeRegistry(root);
   await registry.publish('1.0.0');
   await registry.publish('1.1.0', { tags: ['latest'] });
   const home = path.join(root, 'home');
-  const pkg = path.join(home, '.local/share/subconscious-cli');
-  const link = path.join(home, '.local/bin/subc');
+  const pkg = path.join(home, '.local/share/pi-setu-cli');
+  const link = path.join(home, '.local/bin/pisetu');
 
-  const first = install(root, registry.url, { SUBC_VERSION: '1.0.0' });
+  const first = install(root, registry.url, { PISETU_VERSION: '1.0.0' });
   assert.equal(first.status, 0, first.stderr);
-  assert.match(first.stdout, /Installing subconscious-cli 1\.0\.0/);
+  assert.match(first.stdout, /Installing pi-setu-cli 1\.0\.0/);
   assert.match(first.stderr, /is not on your PATH.*\.zshrc/);
   assert.equal(execFileSync(link, { encoding: 'utf8' }).trim(), '1.0.0');
-  const tui = await fs.stat(path.join(pkg, 'bin/native/subc-tui'));
+  const tui = await fs.stat(path.join(pkg, 'bin/native/pisetu-tui'));
   assert.ok(tui.mode & 0o100, 'native binaries stay executable');
 
   const second = install(root, registry.url);
   assert.equal(second.status, 0, second.stderr);
-  assert.match(second.stdout, /Updating subconscious-cli 1\.0\.0 -> 1\.1\.0/);
+  assert.match(second.stdout, /Updating pi-setu-cli 1\.0\.0 -> 1\.1\.0/);
   assert.equal(execFileSync(link, { encoding: 'utf8' }).trim(), '1.1.0');
   assert.equal(existsSync(`${pkg}.old`), false);
 
   const target = detectInstallTarget(path.join(pkg, 'bin/update-check.js'));
   assert.equal(target.command, 'bash');
   assert.match(target.display, /^curl -fsSL https:\/\/raw\.githubusercontent/);
-  assert.ok(target.display.includes(`SUBC_INSTALL_DIR=${pkg}`));
-  assert.ok(target.display.includes(`SUBC_BIN_DIR=${path.dirname(link)}`));
+  assert.ok(target.display.includes(`PISETU_INSTALL_DIR=${pkg}`));
+  assert.ok(target.display.includes(`PISETU_BIN_DIR=${path.dirname(link)}`));
   assert.match(target.args[1], /^set -o pipefail; /);
 });
 
@@ -107,7 +107,7 @@ test('install.sh refuses a tarball that fails its integrity hash', {
   skip,
 }, async () => {
   const root = realpathSync(
-    await fs.mkdtemp(path.join(os.tmpdir(), 'subc-install-')),
+    await fs.mkdtemp(path.join(os.tmpdir(), 'pisetu-install-')),
   );
   const registry = await fakeRegistry(root);
   await registry.publish('1.0.0', { tags: ['latest'] });
@@ -120,7 +120,7 @@ test('install.sh refuses a tarball that fails its integrity hash', {
   const result = install(root, registry.url);
   assert.equal(result.status, 1);
   assert.match(result.stderr, /integrity hash\. Nothing was installed/);
-  const link = path.join(root, 'home/.local/bin/subc');
+  const link = path.join(root, 'home/.local/bin/pisetu');
   assert.equal(execFileSync(link, { encoding: 'utf8' }).trim(), '1.0.0');
 });
 
@@ -128,36 +128,36 @@ test('install.sh explains a bad version, a missing release, and a taken link', {
   skip,
 }, async () => {
   const root = realpathSync(
-    await fs.mkdtemp(path.join(os.tmpdir(), 'subc-install-')),
+    await fs.mkdtemp(path.join(os.tmpdir(), 'pisetu-install-')),
   );
   const registry = await fakeRegistry(root);
   await registry.publish('1.0.0', { tags: ['latest'] });
 
-  const bad = install(root, registry.url, { SUBC_VERSION: '../x' });
+  const bad = install(root, registry.url, { PISETU_VERSION: '../x' });
   assert.equal(bad.status, 1);
-  assert.match(bad.stderr, /SUBC_VERSION must be a version/);
+  assert.match(bad.stderr, /PISETU_VERSION must be a version/);
 
-  const missing = install(root, registry.url, { SUBC_VERSION: '9.9.9' });
+  const missing = install(root, registry.url, { PISETU_VERSION: '9.9.9' });
   assert.equal(missing.status, 1);
-  assert.match(missing.stderr, /Could not get subconscious-cli@9\.9\.9/);
+  assert.match(missing.stderr, /Could not get pi-setu-cli@9\.9\.9/);
 
-  const relative = install(root, registry.url, { SUBC_BIN_DIR: 'bin' });
+  const relative = install(root, registry.url, { PISETU_BIN_DIR: 'bin' });
   assert.equal(relative.status, 1);
   assert.match(relative.stderr, /must be absolute paths/);
 
   const binDir = path.join(root, 'taken');
   await fs.mkdir(binDir);
-  await fs.writeFile(path.join(binDir, 'subc'), 'not ours');
-  const taken = install(root, registry.url, { SUBC_BIN_DIR: binDir });
+  await fs.writeFile(path.join(binDir, 'pisetu'), 'not ours');
+  const taken = install(root, registry.url, { PISETU_BIN_DIR: binDir });
   assert.equal(taken.status, 1);
   assert.match(taken.stderr, /exists and is not a link/);
 });
 
-test('install.sh refuses to replace a directory that is not a subc install', {
+test('install.sh refuses to replace a directory that is not a pisetu install', {
   skip,
 }, async () => {
   const root = realpathSync(
-    await fs.mkdtemp(path.join(os.tmpdir(), 'subc-install-')),
+    await fs.mkdtemp(path.join(os.tmpdir(), 'pisetu-install-')),
   );
   const registry = await fakeRegistry(root);
   await registry.publish('1.0.0', { tags: ['latest'] });
@@ -169,21 +169,21 @@ test('install.sh refuses to replace a directory that is not a subc install', {
     JSON.stringify({ name: 'something-else' }),
   );
 
-  const result = install(root, registry.url, { SUBC_INSTALL_DIR: foreign });
+  const result = install(root, registry.url, { PISETU_INSTALL_DIR: foreign });
   assert.equal(result.status, 1);
-  assert.match(result.stderr, /holds no subconscious-cli install/);
+  assert.match(result.stderr, /holds no pi-setu-cli install/);
   assert.deepEqual((await fs.readdir(foreign)).sort(), [
     'notes.txt',
     'package.json',
   ]);
-  assert.equal(existsSync(path.join(root, 'home/.local/bin/subc')), false);
+  assert.equal(existsSync(path.join(root, 'home/.local/bin/pisetu')), false);
 });
 
 test('install.sh restores the old install when the new one fails after the swap', {
   skip,
 }, async () => {
   const root = realpathSync(
-    await fs.mkdtemp(path.join(os.tmpdir(), 'subc-install-')),
+    await fs.mkdtemp(path.join(os.tmpdir(), 'pisetu-install-')),
   );
   const registry = await fakeRegistry(root);
   await registry.publish('1.0.0', { tags: ['latest'] });
@@ -193,17 +193,17 @@ test('install.sh restores the old install when the new one fails after the swap'
   const result = install(root, registry.url);
   assert.equal(result.status, 1, result.stderr);
   assert.match(result.stderr, /previous install is back/);
-  const link = path.join(root, 'home/.local/bin/subc');
+  const link = path.join(root, 'home/.local/bin/pisetu');
   assert.equal(execFileSync(link, { encoding: 'utf8' }).trim(), '1.0.0');
   const share = await fs.readdir(path.join(root, 'home/.local/share'));
-  assert.deepEqual(share, ['subconscious-cli']);
+  assert.deepEqual(share, ['pi-setu-cli']);
 });
 
 test('install.sh refuses a Node.js older than the release needs', {
   skip,
 }, async () => {
   const root = realpathSync(
-    await fs.mkdtemp(path.join(os.tmpdir(), 'subc-install-')),
+    await fs.mkdtemp(path.join(os.tmpdir(), 'pisetu-install-')),
   );
   const registry = await fakeRegistry(root);
   const [major, minor] = process.versions.node.split('.').map(Number);
@@ -211,31 +211,31 @@ test('install.sh refuses a Node.js older than the release needs', {
   await registry.publish('1.1.0', { engine: `>=${major}.${minor + 1}` });
   await registry.publish('1.2.0', { engine: `>=${major + 1}` });
 
-  const same = install(root, registry.url, { SUBC_VERSION: '1.0.0' });
+  const same = install(root, registry.url, { PISETU_VERSION: '1.0.0' });
   assert.equal(same.status, 0, same.stderr);
 
-  const newerMinor = install(root, registry.url, { SUBC_VERSION: '1.1.0' });
+  const newerMinor = install(root, registry.url, { PISETU_VERSION: '1.1.0' });
   assert.equal(newerMinor.status, 1);
   assert.ok(
     newerMinor.stderr.includes(
-      `subc 1.1.0 needs Node.js ${major}.${minor + 1} or newer`,
+      `pisetu 1.1.0 needs Node.js ${major}.${minor + 1} or newer`,
     ),
     newerMinor.stderr,
   );
 
-  const newerMajor = install(root, registry.url, { SUBC_VERSION: '1.2.0' });
+  const newerMajor = install(root, registry.url, { PISETU_VERSION: '1.2.0' });
   assert.equal(newerMajor.status, 1);
   assert.ok(
-    newerMajor.stderr.includes(`subc 1.2.0 needs Node.js ${major + 1}.0`),
+    newerMajor.stderr.includes(`pisetu 1.2.0 needs Node.js ${major + 1}.0`),
     newerMajor.stderr,
   );
-  const link = path.join(root, 'home/.local/bin/subc');
+  const link = path.join(root, 'home/.local/bin/pisetu');
   assert.equal(execFileSync(link, { encoding: 'utf8' }).trim(), '1.0.0');
 });
 
 test('install.sh refuses a registry that is not https', { skip }, async () => {
   const root = realpathSync(
-    await fs.mkdtemp(path.join(os.tmpdir(), 'subc-install-')),
+    await fs.mkdtemp(path.join(os.tmpdir(), 'pisetu-install-')),
   );
   const result = install(root, 'http://registry.npmjs.org');
   assert.equal(result.status, 1);

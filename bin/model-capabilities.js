@@ -30,7 +30,7 @@ export function visionModelList(entries = []) {
 }
 
 /**
- * Canonical catalog entries from the launch env's SUBC_MODEL_METADATA (a
+ * Canonical catalog entries from the launch env's PISETU_MODEL_METADATA (a
  * JSON array), or an empty list when discovery did not run, was skipped,
  * or wrote malformed JSON.
  */

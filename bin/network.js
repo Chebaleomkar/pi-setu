@@ -5,13 +5,13 @@
 //   1. Node's built-in `fetch()` (undici) reports any connection-level failure
 //      as the bare string "fetch failed". The real reason lives on
 //      `error.cause` (`ENOTFOUND`, `ECONNREFUSED`, `ETIMEDOUT`,
-//      `CERT_HAS_EXPIRED`, ...). Users hit "subc login -> fetch failed" with no
+//      `CERT_HAS_EXPIRED`, ...). Users hit "pisetu login -> fetch failed" with no
 //      way to tell a DNS problem from a proxy problem, so `describeFetchError`
 //      walks the cause chain and surfaces the codes and host.
 //
 //   2. Node's `fetch()` ignores the conventional proxy environment variables
 //      (`HTTPS_PROXY`, `NO_PROXY`, ...). Corporate networks route egress
-//      through a proxy, so without honoring them `subc login` fails with no
+//      through a proxy, so without honoring them `pisetu login` fails with no
 //      recourse. `createProxyFetch` returns a `fetch`-compatible function that
 //      tunnels HTTPS through an HTTP proxy via CONNECT when one is configured.
 //
@@ -200,7 +200,7 @@ export function refuseUnsupportedSystemCa(systemCaEnabled, profilePath) {
   );
   const where = profilePath ? ` from ${profilePath}` : '';
   console.error(
-    `${c.dim}Remove SYSTEM_CA=on${where} with subc config edit, or upgrade Node, then retry.${c.reset}`,
+    `${c.dim}Remove SYSTEM_CA=on${where} with pisetu config edit, or upgrade Node, then retry.${c.reset}`,
   );
   process.exitCode = 1;
   return true;
@@ -610,7 +610,7 @@ function redirectError(message) {
 // hop, so each new URL gets its own proxy and NO_PROXY decision.
 //
 // Only `https:` targets are tunneled. A CONNECT tunnel would speak TLS to a
-// plaintext origin, which breaks the `SUBCONSCIOUS_URL=http://localhost:3000`
+// plaintext origin, which breaks the `PISETU_URL=http://localhost:3000`
 // local-development flow. Plain `http:` requests therefore go out directly
 // through the base fetch, which does not use the proxy env vars.
 export function createProxyFetch(options = {}) {
@@ -694,7 +694,7 @@ function isHttpsUrl(url) {
 
 // One line about proxies for a request to `url` that failed with `error`.
 // With a proxy configured, name it so the user can check it. Without one,
-// suggest setting it: an agent driving subc sees only this output, so the
+// suggest setting it: an agent driving pisetu sees only this output, so the
 // failure itself has to say where the fix is documented. Null when a proxy
 // cannot explain the failure (an HTTP error, or a TLS trust failure, which
 // tlsTrustHint covers).
@@ -706,5 +706,5 @@ export function proxyHint(error, url, env = process.env) {
   if (proxy) {
     return `Tried via proxy ${proxy} (from HTTPS_PROXY/NO_PROXY).`;
   }
-  return 'If this network needs a proxy, set HTTPS_PROXY=http://host:port and retry. See subc login help.';
+  return 'If this network needs a proxy, set HTTPS_PROXY=http://host:port and retry. See pisetu login help.';
 }

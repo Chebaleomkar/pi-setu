@@ -9,14 +9,14 @@ import {
 } from '../bin/model-capabilities.js';
 import { openCodeConfigFromEnv } from '../bin/opencode-provider.js';
 
-const visionModel = 'subconscious/deepseek-v4.1-flash-marathon';
+const visionModel = 'pisetu/deepseek-v4.1-flash-marathon';
 const cases = [
   [visionModel, true],
-  ['subconscious/deepseek-v4-flash-marathon', false],
+  ['pisetu/deepseek-v4-flash-marathon', false],
   [`${visionModel}-other`, false],
   ['deepseek-v4.1-flash-marathon', false],
   ['test-dsv4-vision', false],
-  ['subconscious/glm-5.3-marathon', false],
+  ['pisetu/glm-5.3-marathon', false],
   ['custom/model', false],
   ['__proto__', false],
   ['', false],
@@ -32,7 +32,7 @@ test('vision capabilities match only the exact gateway model ID', () => {
     OPENCODE_CONTEXT_LIMIT: '1000',
     OPENCODE_OUTPUT_LIMIT: '100',
   });
-  const model = config.provider.subconscious.models[visionModel];
+  const model = config.provider.pisetu.models[visionModel];
   assert.equal('attachment' in model, false);
   assert.deepEqual(model.modalities, {
     input: ['text', 'image'],
@@ -47,10 +47,10 @@ test('the runbooks agree with Node on vision models, by exact ID', {
   for (const [id, expected] of cases) {
     const result = spawnSync(
       'bash',
-      ['-c', 'source "$1"; subc_model_supports_vision "$2"', 'test', lib, id],
+      ['-c', 'source "$1"; pisetu_model_supports_vision "$2"', 'test', lib, id],
       {
         encoding: 'utf8',
-        env: { ...process.env, SUBC_VISION_MODELS: visionModelList() },
+        env: { ...process.env, PISETU_VISION_MODELS: visionModelList() },
       },
     );
     assert.equal(result.status, expected ? 0 : 1, `${id}: ${result.stderr}`);
@@ -67,24 +67,21 @@ test('catalog metadata overrides the packaged vision map', () => {
       id: visionModel,
       modalities: { input: ['text'], output: ['text'] },
     },
-    { id: 'subconscious/no-modality-data' },
+    { id: 'pisetu/no-modality-data' },
   ];
   assert.equal(modelSupportsVision('custom/new-vision-model', entries), true);
   // The packaged map says this one has vision; the gateway says it does not.
   assert.equal(modelSupportsVision(visionModel, entries), false);
-  assert.equal(
-    modelSupportsVision('subconscious/no-modality-data', entries),
-    false,
-  );
+  assert.equal(modelSupportsVision('pisetu/no-modality-data', entries), false);
   assert.equal(modelSupportsVision('unlisted/model', entries), false);
 });
 
 test('visionModelListFromMetadata prefers catalog entries and falls back to the packaged map', () => {
   const metadata = JSON.stringify([
-    { id: 'subconscious/one', modalities: { input: ['text', 'image'] } },
-    { id: 'subconscious/two', modalities: { input: ['text'] } },
+    { id: 'pisetu/one', modalities: { input: ['text', 'image'] } },
+    { id: 'pisetu/two', modalities: { input: ['text'] } },
   ]);
-  assert.equal(visionModelListFromMetadata(metadata), 'subconscious/one');
+  assert.equal(visionModelListFromMetadata(metadata), 'pisetu/one');
   assert.equal(visionModelListFromMetadata('[]'), visionModelList());
   assert.equal(visionModelListFromMetadata('not json'), visionModelList());
   assert.equal(visionModelListFromMetadata(undefined), visionModelList());
@@ -93,26 +90,26 @@ test('visionModelListFromMetadata prefers catalog entries and falls back to the 
 test('opencode config takes per-model limits and vision from catalog metadata', () => {
   const config = openCodeConfigFromEnv({
     GATEWAY_URL: 'https://gateway.example',
-    MODEL: 'subconscious/one',
-    SUBCONSCIOUS_MODELS: 'subconscious/one\nsubconscious/two',
+    MODEL: 'pisetu/one',
+    PISETU_MODELS: 'pisetu/one\npisetu/two',
     OPENCODE_CONTEXT_LIMIT: '1000',
     OPENCODE_OUTPUT_LIMIT: '100',
-    SUBC_MODEL_METADATA: JSON.stringify([
+    PISETU_MODEL_METADATA: JSON.stringify([
       {
-        id: 'subconscious/one',
+        id: 'pisetu/one',
         limits: { context_length: 200000, max_output_tokens: 32000 },
         modalities: { input: ['text', 'image'], output: ['text'] },
       },
-      { id: 'subconscious/two' },
+      { id: 'pisetu/two' },
     ]),
   });
-  const one = config.provider.subconscious.models['subconscious/one'];
+  const one = config.provider.pisetu.models['pisetu/one'];
   assert.deepEqual(one.limit, { context: 200000, output: 32000 });
   assert.deepEqual(one.modalities, {
     input: ['text', 'image'],
     output: ['text'],
   });
-  const two = config.provider.subconscious.models['subconscious/two'];
+  const two = config.provider.pisetu.models['pisetu/two'];
   assert.deepEqual(two.limit, { context: 1000, output: 100 });
   assert.equal('modalities' in two, false);
 });

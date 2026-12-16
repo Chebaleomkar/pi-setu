@@ -1,12 +1,12 @@
 /**
- * `subc t3 install|status|uninstall`: add Subconscious providers to T3 Code
+ * `pisetu t3 install|status|uninstall`: add Pi Setu providers to T3 Code
  * on macOS and Linux. The provider table in `t3-providers.js` lists them.
  *
  * T3 Code is a host for the agent, so this is not another coding agent.
  * Install checks the agent, the default profile's key, and the live
  * key-scoped catalog, then writes a launcher and adds one entry to T3's
  * settings. For Codex, install and uninstall also remove the compaction
- * hooks that older subc versions left in ~/.codex. Every launch reads the
+ * hooks that older pisetu versions left in ~/.codex. Every launch reads the
  * default profile again, so a new key or model needs no reinstall.
  */
 
@@ -44,32 +44,32 @@ import {
   t3HomeDir,
 } from './t3-settings.js';
 
-// What older subc versions left in a Codex home: hooks.json entries that run
+// What older pisetu versions left in a Codex home: hooks.json entries that run
 // the hook script, the script, its env file (which held the key), and logs.
-const HOOK_MARKER = 'subconscious-hook.sh';
+const HOOK_MARKER = 'pisetu-hook.sh';
 const LEGACY_HOOK_FILES = [
   HOOK_MARKER,
-  'subconscious-hooks.env',
-  'subconscious.env',
-  'subconscious-hook-logs',
+  'pisetu-hooks.env',
+  'pisetu.env',
+  'pisetu-hook-logs',
 ];
 const PROVIDER_KEYS = T3_PROVIDERS.map((provider) => provider.id);
 
 export function printT3Help() {
   console.log(`
 Usage:
-  subc t3 install [--provider NAME]...
-  subc t3 status [--provider NAME]...
-  subc t3 uninstall [--provider NAME]...
-  subc t3 help
+  pisetu t3 install [--provider NAME]...
+  pisetu t3 status [--provider NAME]...
+  pisetu t3 uninstall [--provider NAME]...
+  pisetu t3 help
 
-Adds providers to T3 Code that run an agent on your hosted Subconscious
-models: Subconscious (Codex), Subconscious (Claude), and Subconscious
+Adds providers to T3 Code that run an agent on your hosted Pi Setu
+models: Pi Setu (Codex), Pi Setu (Claude), and Pi Setu
 (OpenCode). It works on macOS and Linux, with the default profile only.
 
   install            Check each CLI, the default profile's key, and the live
                      model catalog. Then write a launcher per provider in
-                     ~/.subconscious/bin and add its entry to T3 Code.
+                     ~/.pisetu/bin and add its entry to T3 Code.
   status             Show what is installed. Needs no network or key.
   uninstall          Remove the entries and the launchers. Threads stay.
   --provider NAME    Act on one provider: codex, claude, or opencode.
@@ -78,9 +78,9 @@ models: Subconscious (Codex), Subconscious (Claude), and Subconscious
 
 Each launch reads the default profile again. If the key-scoped catalog
 cannot be read, the agent does not start. Each provider uses the same
-folders as the matching subc command, such as ~/.codex and ~/.claude.
-Install and uninstall remove the Codex hooks older subc versions left.
-T3 Code reloads its settings on its own; subc never restarts it.
+folders as the matching pisetu command, such as ~/.codex and ~/.claude.
+Install and uninstall remove the Codex hooks older pisetu versions left.
+T3 Code reloads its settings on its own; pisetu never restarts it.
 
 OpenCode: T3 Code shares one helper across threads, so a new key or model
 applies after the helper restarts.
@@ -124,7 +124,7 @@ async function privateDir(dir) {
 }
 
 async function writeAtomically(file, text, mode) {
-  const temp = `${file}.subc-${process.pid}-${randomBytes(4).toString('hex')}`;
+  const temp = `${file}.pisetu-${process.pid}-${randomBytes(4).toString('hex')}`;
   await fs.writeFile(temp, text, { mode, flag: 'wx' });
   try {
     await fs.chmod(temp, mode);
@@ -141,7 +141,7 @@ async function writeLauncher(file, script) {
   if (current === script) return false;
   if (current !== null && !current.includes(LAUNCHER_HEADER))
     throw new T3LaunchError(
-      `${file} exists and was not written by subc. Move it away, then retry.`,
+      `${file} exists and was not written by pisetu. Move it away, then retry.`,
     );
   await writeAtomically(file, script, 0o755);
   return true;
@@ -158,12 +158,13 @@ async function readLauncher(file, provider) {
   if (!text.includes(LAUNCHER_HEADER)) return { state: 'foreign', text };
   const pinned = {};
   for (const name of ['node', 'adapter', provider.binaryName, 'config_dir']) {
-    const match = new RegExp(`^subc_${name}=('(?:[^']|'\\\\'')*')$`, 'm').exec(
-      text,
-    );
+    const match = new RegExp(
+      `^pisetu_${name}=('(?:[^']|'\\\\'')*')$`,
+      'm',
+    ).exec(text);
     if (match) pinned[name] = unquote(match[1]);
   }
-  const version = /\(subconscious-cli ([^)]+)\)/.exec(text)?.[1] ?? null;
+  const version = /\(pi-setu-cli ([^)]+)\)/.exec(text)?.[1] ?? null;
   return { state: 'present', text, pinned, version };
 }
 
@@ -173,7 +174,7 @@ async function adapterPath(provider) {
   );
 }
 
-/** True when an older subc left its compaction hooks in `codexHome`. */
+/** True when an older pisetu left its compaction hooks in `codexHome`. */
 async function hasLegacyHooks(codexHome) {
   const hooksJson = await readText(path.join(codexHome, 'hooks.json'));
   if (hooksJson?.includes(HOOK_MARKER)) return true;
@@ -223,7 +224,7 @@ function failWith(messages) {
 async function checkBinary(provider, agent, binDir) {
   const binary = path.join(binDir, provider.binaryName);
   const probeHome = provider.versionProbeEnv
-    ? await fs.mkdtemp(path.join(os.tmpdir(), `subc-t3-${provider.id}-`))
+    ? await fs.mkdtemp(path.join(os.tmpdir(), `pisetu-t3-${provider.id}-`))
     : null;
   let version;
   try {
@@ -264,7 +265,8 @@ function checkLauncherShell() {
     );
 }
 
-const repairCommand = (provider) => `subc t3 install --provider ${provider.id}`;
+const repairCommand = (provider) =>
+  `pisetu t3 install --provider ${provider.id}`;
 
 function describeEntry(report) {
   if (report.entry === 'absent') return 'add';
@@ -296,7 +298,7 @@ async function printPlan({ provider, target, report, binary, launch }) {
   if (target.homePath)
     line(
       `${provider.label} home`,
-      `${target.homePath} (shared with subc ${provider.id})`,
+      `${target.homePath} (shared with pisetu ${provider.id})`,
     );
   line('Model', `${launch.model} from the default profile`);
   line(
@@ -304,7 +306,7 @@ async function printPlan({ provider, target, report, binary, launch }) {
     `${launch.catalog.models.length} models, key-scoped, from ${new URL(launch.baseUrl).origin}`,
   );
   if (provider.legacyHooks && (await hasLegacyHooks(target.homePath)))
-    line('Old hooks', 'left by an older subc; install removes them');
+    line('Old hooks', 'left by an older pisetu; install removes them');
   if (
     provider.t3Version &&
     report.version &&
@@ -312,13 +314,13 @@ async function printPlan({ provider, target, report, binary, launch }) {
   )
     line(
       'Warning',
-      `${c.yellow}T3 Code ${report.version} shows only its built-in models for this provider. Update T3 Code to ${provider.t3Version} or newer to see the Subconscious models.${c.reset}`,
+      `${c.yellow}T3 Code ${report.version} shows only its built-in models for this provider. Update T3 Code to ${provider.t3Version} or newer to see the Pi Setu models.${c.reset}`,
     );
 }
 
 /** Write the launcher and the settings entry for one provider. */
 async function installOne(paths, { provider, target, script }) {
-  // The agent home belongs to the user and the agent, so subc creates it if
+  // The agent home belongs to the user and the agent, so pisetu creates it if
   // needed but never changes its mode.
   if (target.homePath) await fs.mkdir(target.homePath, { recursive: true });
   await writeLauncher(target.launcherPath, script);
@@ -330,7 +332,7 @@ async function installOne(paths, { provider, target, script }) {
     !removeLegacyHooks(target.homePath)
   )
     console.log(
-      `  ${c.yellow}Could not remove the old Subconscious hooks from ${target.homePath}. The provider works without removing them.${c.reset}`,
+      `  ${c.yellow}Could not remove the old Pi Setu hooks from ${target.homePath}. The provider works without removing them.${c.reset}`,
     );
   let result;
   try {
@@ -339,7 +341,7 @@ async function installOne(paths, { provider, target, script }) {
     return failWith([
       `T3 Code settings were not updated: ${error.message}`,
       `The launcher ${target.launcherPath} is in place.`,
-      'Retry subc t3 install, or run subc t3 uninstall to remove the launcher.',
+      'Retry pisetu t3 install, or run pisetu t3 uninstall to remove the launcher.',
     ]);
   }
   if (result.backup) line('Backup', result.backup);
@@ -403,7 +405,7 @@ async function install({ providers, explicit }) {
 
   const { report } = ready[0];
   console.log(
-    `\n  ${c.bold}Installing: Subconscious providers in T3 Code${c.reset}\n`,
+    `\n  ${c.bold}Installing: Pi Setu providers in T3 Code${c.reset}\n`,
   );
   line(
     'T3 Code',
@@ -425,7 +427,7 @@ async function install({ providers, explicit }) {
   for (const item of ready) if ((await installOne(paths, item)) !== 0) code = 1;
   if (code === 0)
     console.log(
-      `\n  ${c.dim}T3 Code reloads its settings on its own. Pick a Subconscious provider for a new thread.${c.reset}\n`,
+      `\n  ${c.dim}T3 Code reloads its settings on its own. Pick a Pi Setu provider for a new thread.${c.reset}\n`,
     );
   return code;
 }
@@ -442,9 +444,9 @@ async function launcherReport(paths, provider, file) {
   const notes = [];
   const version = await packageVersion();
   if (launcher.version !== version)
-    notes.push(`written by subc ${launcher.version}, this is ${version}`);
+    notes.push(`written by pisetu ${launcher.version}, this is ${version}`);
   if (pinned.adapter !== (await adapterPath(provider)))
-    notes.push('pins another subc install');
+    notes.push('pins another pisetu install');
   if (pinned.config_dir !== paths.configDir)
     notes.push(`pins config dir ${pinned.config_dir}`);
   return notes.length
@@ -468,14 +470,14 @@ async function status({ providers }) {
     items.push({ provider, paths, target, report: await inspectT3(target) });
   }
   const { report: first } = items[0];
-  console.log(`\n  ${c.bold}Subconscious providers in T3 Code${c.reset}\n`);
+  console.log(`\n  ${c.bold}Pi Setu providers in T3 Code${c.reset}\n`);
   line('T3 Code', `${first.home}${first.version ? ` (${first.version})` : ''}`);
   line('Settings', first.settingsPath);
   line(
     'Policy',
     first.policy === 'none'
       ? 'none'
-      : `${first.policy}; subc does not edit settings`,
+      : `${first.policy}; pisetu does not edit settings`,
   );
   for (const { provider, paths, target, report } of items) {
     console.log(`\n  ${c.bold}${provider.displayName}${c.reset}`);
@@ -498,7 +500,7 @@ async function status({ providers }) {
       line(
         'Old hooks',
         (await hasLegacyHooks(target.homePath))
-          ? `left by an older subc; run ${repairCommand(provider)}`
+          ? `left by an older pisetu; run ${repairCommand(provider)}`
           : 'none',
       );
   }
@@ -521,12 +523,12 @@ async function uninstall({ providers }) {
       done.push(
         removed
           ? `Removed ${provider.instanceId} from ${path.join(target.home, 'userdata', 'settings.json')}${backup ? ` (backup: ${backup})` : ''}.`
-          : `T3 Code has no ${provider.instanceId} provider from subc.`,
+          : `T3 Code has no ${provider.instanceId} provider from pisetu.`,
       );
     } catch (error) {
       problems.push(
         `T3 Code settings were not changed: ${error.message}`,
-        `T3 Code still lists ${provider.displayName}, and it fails to start until you remove it in T3 Code, or fix the settings and run subc t3 uninstall again.`,
+        `T3 Code still lists ${provider.displayName}, and it fails to start until you remove it in T3 Code, or fix the settings and run pisetu t3 uninstall again.`,
       );
     }
     const report = await inspectT3(target);
@@ -537,12 +539,10 @@ async function uninstall({ providers }) {
 
     if (provider.legacyHooks && (await hasLegacyHooks(target.homePath))) {
       if (removeLegacyHooks(target.homePath))
-        done.push(
-          `Removed the old Subconscious hooks from ${target.homePath}.`,
-        );
+        done.push(`Removed the old Pi Setu hooks from ${target.homePath}.`);
       else
         problems.push(
-          `Could not remove the old Subconscious hooks from ${target.homePath}.`,
+          `Could not remove the old Pi Setu hooks from ${target.homePath}.`,
         );
     }
 
@@ -552,7 +552,7 @@ async function uninstall({ providers }) {
       done.push(`Removed ${target.launcherPath}.`);
     } else if (launcher.state === 'foreign') {
       problems.push(
-        `${target.launcherPath} was not written by subc; it was kept.`,
+        `${target.launcherPath} was not written by pisetu; it was kept.`,
       );
     }
     if (provider.id === 'codex')
@@ -580,7 +580,7 @@ function parseOptions(action, args) {
         );
       keys.push(key);
     } else {
-      throw new Error(`Unknown argument for subc t3 ${action}: ${arg}`);
+      throw new Error(`Unknown argument for pisetu t3 ${action}: ${arg}`);
     }
   }
   return {
@@ -591,7 +591,7 @@ function parseOptions(action, args) {
   };
 }
 
-/** Entry point for `subc t3 ...`. Returns the exit code. */
+/** Entry point for `pisetu t3 ...`. Returns the exit code. */
 export async function t3Command(argv, { profileName = DEFAULT_PROFILE } = {}) {
   const [action = 'help', ...rest] = argv;
   if (['help', '-h', '--help'].includes(action)) {
@@ -600,14 +600,14 @@ export async function t3Command(argv, { profileName = DEFAULT_PROFILE } = {}) {
   }
   if (process.platform === 'win32')
     throw new Error(
-      'subc t3 supports macOS and Linux only. On Windows, add the provider in T3 Code settings yourself.',
+      'pisetu t3 supports macOS and Linux only. On Windows, add the provider in T3 Code settings yourself.',
     );
   if (profileName !== DEFAULT_PROFILE)
     throw new Error(
-      `subc t3 uses the default profile only, not '${profileName}'. Run it without -p and without SUBC_PROFILE.`,
+      `pisetu t3 uses the default profile only, not '${profileName}'. Run it without -p and without PISETU_PROFILE.`,
     );
   if (!['install', 'status', 'uninstall'].includes(action))
-    throw new Error(`Unknown t3 command: ${action}. Try subc t3 help.`);
+    throw new Error(`Unknown t3 command: ${action}. Try pisetu t3 help.`);
   const options = parseOptions(action, rest);
   if (action === 'install') return install(options);
   if (action === 'status') return status(options);

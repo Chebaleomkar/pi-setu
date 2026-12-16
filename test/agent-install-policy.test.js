@@ -43,7 +43,7 @@ test('the harness manifest carries each install page', () => {
 });
 
 async function fakeNpmDir() {
-  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'subc-policy-'));
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'pisetu-policy-'));
   const bin = path.join(dir, 'bin');
   await fs.mkdir(bin);
   const marker = path.join(dir, 'npm-install-ran');
@@ -78,10 +78,10 @@ test('a missing agent in an interactive terminal prints how to install it and ex
       env: {
         PATH: `${bin}:/usr/bin:/bin`,
         HOME: dir,
-        SUBC_CONFIG_DIR: path.join(dir, 'subc'),
-        SUBCONSCIOUS_API_KEY: 'sk-test',
-        SUBCONSCIOUS_BASE_URL: 'http://127.0.0.1:9',
-        SUBC_DISABLE_UPDATE_CHECK: '1',
+        PISETU_CONFIG_DIR: path.join(dir, 'pisetu'),
+        PISETU_API_KEY: 'sk-test',
+        PISETU_BASE_URL: 'http://127.0.0.1:9',
+        PISETU_DISABLE_UPDATE_CHECK: '1',
       },
     },
   );
@@ -90,7 +90,7 @@ test('a missing agent in an interactive terminal prints how to install it and ex
   assert.match(result.stderr, /npm i -g @deepseek-ai\/dsh/);
   assert.match(result.stderr, /https:\/\/www\.deepseek\.com\/harness\/en\//);
   assert.doesNotMatch(result.stderr + result.stdout, /Install it now\?/);
-  assert.equal(existsSync(marker), false, 'subc ran an installer');
+  assert.equal(existsSync(marker), false, 'pisetu ran an installer');
 });
 
 test('Windows: a missing agent prints how to install it and exits 127', async () => {
@@ -116,10 +116,10 @@ test('Windows: a missing agent prints how to install it and exits 127', async ()
       extractModel,
       requireApiKey: async () => 'sk-test',
       resolvedModelsForLaunch: async () => ({
-        models: ['subconscious/test'],
+        models: ['pisetu/test'],
         source: 'packaged',
       }),
-      selectLaunchModel: () => 'subconscious/test',
+      selectLaunchModel: () => 'pisetu/test',
       runbookEnv: () => ({}),
     });
     assert.equal(code, 127);

@@ -37,7 +37,7 @@ async function readDarwinClipboard() {
     on error
       return "NONE"
     end try
-    set outPath to POSIX path of (path to temporary items from user domain) & "subc-clipboard.png"
+    set outPath to POSIX path of (path to temporary items from user domain) & "pisetu-clipboard.png"
     set outFile to open for access POSIX file outPath with write permission
     set eof of outFile to 0
     write pngData to outFile
@@ -82,7 +82,7 @@ async function readWindowsClipboard() {
     Add-Type -AssemblyName System.Drawing
     $image = [System.Windows.Forms.Clipboard]::GetImage()
     if ($null -eq $image) { exit 2 }
-    $path = Join-Path $env:TEMP 'subc-clipboard.png'
+    $path = Join-Path $env:TEMP 'pisetu-clipboard.png'
     $image.Save($path, [System.Drawing.Imaging.ImageFormat]::Png)
     Write-Output $path
   `;

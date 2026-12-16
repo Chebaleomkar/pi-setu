@@ -1,5 +1,5 @@
 /**
- * Usage display for `subc usage` — fetches billing/quota from the platform API.
+ * Usage display for `pisetu usage` — fetches billing/quota from the platform API.
  */
 
 import { getApiKey, getPlatformUrl } from './auth.js';
@@ -50,9 +50,7 @@ export function formatCurrency(value) {
 
 export function shortModelSlug(slug) {
   const text = String(slug ?? '').trim();
-  return text.startsWith('subconscious/')
-    ? text.slice('subconscious/'.length)
-    : text;
+  return text.startsWith('pisetu/') ? text.slice('pisetu/'.length) : text;
 }
 
 export function meterColor(percentage) {
@@ -94,7 +92,7 @@ export function describeDailyAllowance(allowance) {
 
 export function formatUsageDisplay(data) {
   const lines = [];
-  lines.push(`\n  ${c.bold}Subconscious Usage${c.reset}\n`);
+  lines.push(`\n  ${c.bold}Pi Setu Usage${c.reset}\n`);
 
   const billingTerms = data.billingTerms ?? null;
   const invoiced = billingTerms === 'invoiced';
@@ -228,7 +226,7 @@ export async function usageCommand(argv = [], options = {}) {
   if (!auth) {
     console.log(`\n  ${c.dim}Not logged in.${c.reset}`);
     console.log(
-      `  Run ${c.cyan}subc ${profileFlag}login${c.reset} to get started.\n`,
+      `  Run ${c.cyan}pisetu ${profileFlag}login${c.reset} to get started.\n`,
     );
     return;
   }
@@ -255,7 +253,7 @@ export async function usageCommand(argv = [], options = {}) {
       if (res.status === 401) {
         console.log(`\n  ${c.red}✗ ${message}${c.reset}`);
         console.log(
-          `  Run ${c.cyan}subc ${profileFlag}logout${c.reset} then ${c.cyan}subc ${profileFlag}login${c.reset} to re-authenticate.\n`,
+          `  Run ${c.cyan}pisetu ${profileFlag}logout${c.reset} then ${c.cyan}pisetu ${profileFlag}login${c.reset} to re-authenticate.\n`,
         );
         return;
       }
@@ -294,10 +292,10 @@ export async function usageCommand(argv = [], options = {}) {
 export function printUsageHelp() {
   console.log(`
 Usage:
-  subc usage
-  subc -p NAME usage
-  subc usage --json
-  subc usage help
+  pisetu usage
+  pisetu -p NAME usage
+  pisetu usage --json
+  pisetu usage help
 
 Show billing mode, daily allowance, credit balance, and per-model usage
 for the authenticated organization.

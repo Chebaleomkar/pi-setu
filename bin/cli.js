@@ -1,10 +1,10 @@
 #!/usr/bin/env node
 
 /**
- * Subconscious CLI — log in, then launch coding agents on your hosted models.
+ * Pi Setu CLI — log in, then launch coding agents on your hosted models.
  *
- *   subc login | update-key | logout | whoami | upgrade — manage your API key
- *   subc <agent> [...args]            — launch or configure a coding agent
+ *   pisetu login | update-key | logout | whoami | upgrade — manage your API key
+ *   pisetu <agent> [...args]            — launch or configure a coding agent
  *
  * Auth lives in ./auth.js, the agent launcher + registry in ./agents.js.
  */
@@ -75,7 +75,7 @@ const OFFLINE_COMMANDS = new Set([
 ]);
 
 function needsNetwork(args) {
-  // subc t3 status and uninstall must work offline.
+  // pisetu t3 status and uninstall must work offline.
   if (args[0] === 't3') return args[1] === 'install';
   return !OFFLINE_COMMANDS.has(args[0]) && !isHelpArg(args[1]);
 }
@@ -91,8 +91,8 @@ function printHelp() {
   console.log(`${renderBanner()}
 
   ${c.bold}Usage${c.reset}
-    ${c.cyan}subc${c.reset} <command> [...args]
-    ${c.cyan}subc${c.reset} <command> help
+    ${c.cyan}pisetu${c.reset} <command> [...args]
+    ${c.cyan}pisetu${c.reset} <command> help
 
   ${c.bold}Auth${c.reset}
     ${c.cyan}login${c.reset}        Authenticate and save your API key
@@ -107,7 +107,7 @@ function printHelp() {
 
   ${c.bold}Profiles${c.reset}
     ${c.cyan}config${c.reset}       List profiles, or show/edit one with ${c.dim}-p${c.reset}
-    ${c.cyan}models${c.reset}       List available Subconscious models
+    ${c.cyan}models${c.reset}       List available Pi Setu models
 
   ${c.bold}Sessions${c.reset}
     ${c.cyan}sessions${c.reset}     Browse and resume local coding sessions across harnesses
@@ -126,45 +126,45 @@ ${agents}
     ${c.dim}-v, --version${c.reset}  Show version
 
   ${c.bold}Examples${c.reset}
-    ${c.dim}$${c.reset} subc login
-    ${c.dim}$${c.reset} subc upgrade
-    ${c.dim}$${c.reset} subc upgrade --latest
-    ${c.dim}$${c.reset} subc config
-    ${c.dim}$${c.reset} subc config help
-    ${c.dim}$${c.reset} subc -p staging config
-    ${c.dim}$${c.reset} subc config edit vim
-    ${c.dim}$${c.reset} subc sessions
-    ${c.dim}$${c.reset} subc sessions resume claude:SESSION_ID --harness codex
-    ${c.dim}$${c.reset} subc usage
-    ${c.dim}$${c.reset} subc usage --json
-    ${c.dim}$${c.reset} subc feedback --subject "Bug" --message "Playground won't load"
-    ${c.dim}$${c.reset} subc claude
-    ${c.dim}$${c.reset} subc claude help
-    ${c.dim}$${c.reset} subc copilot install
-    ${c.dim}$${c.reset} subc copilot uninstall
-    ${c.dim}$${c.reset} subc pi install
-    ${c.dim}$${c.reset} subc harness-manifest --json
-    ${c.dim}$${c.reset} subc codex headless "fix the failing test"
-    ${c.dim}$${c.reset} subc -p staging codex
+    ${c.dim}$${c.reset} pisetu login
+    ${c.dim}$${c.reset} pisetu upgrade
+    ${c.dim}$${c.reset} pisetu upgrade --latest
+    ${c.dim}$${c.reset} pisetu config
+    ${c.dim}$${c.reset} pisetu config help
+    ${c.dim}$${c.reset} pisetu -p staging config
+    ${c.dim}$${c.reset} pisetu config edit vim
+    ${c.dim}$${c.reset} pisetu sessions
+    ${c.dim}$${c.reset} pisetu sessions resume claude:SESSION_ID --harness codex
+    ${c.dim}$${c.reset} pisetu usage
+    ${c.dim}$${c.reset} pisetu usage --json
+    ${c.dim}$${c.reset} pisetu feedback --subject "Bug" --message "Playground won't load"
+    ${c.dim}$${c.reset} pisetu claude
+    ${c.dim}$${c.reset} pisetu claude help
+    ${c.dim}$${c.reset} pisetu copilot install
+    ${c.dim}$${c.reset} pisetu copilot uninstall
+    ${c.dim}$${c.reset} pisetu pi install
+    ${c.dim}$${c.reset} pisetu harness-manifest --json
+    ${c.dim}$${c.reset} pisetu codex headless "fix the failing test"
+    ${c.dim}$${c.reset} pisetu -p staging codex
 
   ${c.bold}Network${c.reset}
-    Behind a proxy or a TLS-inspecting firewall? Run ${c.cyan}subc login help${c.reset}.
+    Behind a proxy or a TLS-inspecting firewall? Run ${c.cyan}pisetu login help${c.reset}.
 
-  ${c.dim}Need a hand? Run ${c.reset}${c.cyan}subc <command> help${c.reset}${c.dim} for command-specific usage,${c.reset}
-  ${c.dim}or read the docs at ${c.reset}${c.cyan}https://docs.subconscious.dev${c.reset}${c.dim}.${c.reset}
+  ${c.dim}Need a hand? Run ${c.reset}${c.cyan}pisetu <command> help${c.reset}${c.dim} for command-specific usage,${c.reset}
+  ${c.dim}or read the docs at ${c.reset}${c.cyan}https://console.inference.paytm.com/documentation${c.reset}${c.dim}.${c.reset}
 `);
 }
 
 const COMMAND_HELP = {
   login: `
 Usage:
-  subc login
-  subc -p NAME login
-  subc login help
+  pisetu login
+  pisetu -p NAME login
+  pisetu login help
 
 Authenticate and save an API key to the selected profile.
 Opens a browser to a one-time login link. If the browser does not open, use the URL printed in the terminal.
-To sign in without a browser, copy an API key from the dashboard and run subc update-key <your-api-key>.
+To sign in without a browser, copy an API key from the dashboard and run pisetu update-key <your-api-key>.
 
 Behind a proxy or firewall:
   If login fails with ENOTFOUND, ECONNREFUSED or a timeout, the network may require a proxy.
@@ -173,91 +173,91 @@ Behind a proxy or firewall:
   If the error names a certificate (SELF_SIGNED_CERT_IN_CHAIN, UNABLE_TO_VERIFY_LEAF_SIGNATURE),
   the proxy re-signs TLS traffic. Ask IT for its root certificate, then either:
     export NODE_EXTRA_CA_CERTS=/path/to/corporate-root-ca.pem
-    or set SYSTEM_CA=on in the profile (subc config edit) to trust the OS certificate store. Needs Node 22.15 or newer.
-  If nothing works, subc update-key <your-api-key> saves a key without any network request.
+    or set SYSTEM_CA=on in the profile (pisetu config edit) to trust the OS certificate store. Needs Node 22.15 or newer.
+  If nothing works, pisetu update-key <your-api-key> saves a key without any network request.
 `,
   logout: `
 Usage:
-  subc logout
-  subc -p NAME logout
-  subc logout help
+  pisetu logout
+  pisetu -p NAME logout
+  pisetu logout help
 
-Revoke the selected profile's login key on Subconscious, then remove the saved
-key. Keys not created by subc login stay active. Non-secret settings are kept.
+Revoke the selected profile's login key on Pi Setu, then remove the saved
+key. Keys not created by pisetu login stay active. Non-secret settings are kept.
 `,
   whoami: `
 Usage:
-  subc whoami
-  subc -p NAME whoami
-  subc whoami help
+  pisetu whoami
+  pisetu -p NAME whoami
+  pisetu whoami help
 
 Show the current authentication status for the selected profile.
 `,
   upgrade: `
 Usage:
-  subc upgrade
-  subc upgrade --latest
-  subc upgrade help
+  pisetu upgrade
+  pisetu upgrade --latest
+  pisetu upgrade help
 
-Upgrade subconscious-cli to the latest published version, the same way it
+Upgrade pi-setu-cli to the latest published version, the same way it
 was installed: npm (or pnpm, yarn, bun), or the curl installer.
 
-  subc upgrade           Prompt "Do you want to upgrade?" then install @latest
-  subc upgrade --latest  Skip the prompt and install @latest
+  pisetu upgrade           Prompt "Do you want to upgrade?" then install @latest
+  pisetu upgrade --latest  Skip the prompt and install @latest
 `,
   'update-key': `
 Usage:
-  subc update-key <api-key>
-  subc -p NAME update-key <api-key>
-  subc update-key help
+  pisetu update-key <api-key>
+  pisetu -p NAME update-key <api-key>
+  pisetu update-key help
 
 Replace the selected profile's shared API key.
 `,
   'update-url': `
 Usage:
-  subc update-url <gateway-url>
-  subc update-url help
+  pisetu update-url <gateway-url>
+  pisetu update-url help
 
 Update the active profile's gateway URL.
 `,
   'update-platform-url': `
 Usage:
-  subc update-platform-url <platform-url>
-  subc update-platform-url help
+  pisetu update-platform-url <platform-url>
+  pisetu update-platform-url help
 
 Update the active profile's platform URL for login, whoami, and usage.
 `,
   usage: `
 Usage:
-  subc usage
-  subc -p NAME usage
-  subc usage --json
-  subc usage help
+  pisetu usage
+  pisetu -p NAME usage
+  pisetu usage --json
+  pisetu usage help
 
 Show billing mode, daily token allowance, credit balance, and per-model usage.
 `,
   feedback: `
 Usage:
-  subc feedback
-  subc feedback -s "..." -m "..."
-  subc feedback help
+  pisetu feedback
+  pisetu feedback -s "..." -m "..."
+  pisetu feedback help
 
-Send a message to the Subconscious support team.
+Send a message to the Pi Setu support team.
 `,
   models: `
 Usage:
-  subc models
-  subc models help
+  pisetu models
+  pisetu models help
 
-List available Subconscious models. The default is the profile MODEL,
+List available Pi Setu models. The default is the profile MODEL,
 or the first live catalog model if MODEL is UNSET.
 `,
   sessions: `
 Usage:
-  subc sessions
-  subc sessions resume <session-key>
-  subc sessions resume <session-key> --harness <claude|codex|opencode|pi>
-  subc sessions help
+  pisetu sessions
+  pisetu sessions resume <session-key>
+  pisetu sessions resume <session-key> --harness <claude|codex|opencode|pi>
+  pisetu sessions help
 
 List locally stored sessions from supported coding harnesses. Resuming with the
 original harness uses its native session. Choosing another harness starts a new
@@ -269,41 +269,41 @@ function printRetiredSetup(args = []) {
   const maybeAgent = resolveAgent(args[0]);
   const command = maybeAgent ? agentCommandName(maybeAgent) : 'copilot';
   console.error(`
-  ${c.red}subc setup is no longer used.${c.reset} Use the agent command instead:
+  ${c.red}pisetu setup is no longer used.${c.reset} Use the agent command instead:
 
-    ${c.cyan}subc ${command} install${c.reset}
-    ${c.cyan}subc ${command} uninstall${c.reset}
-    ${c.cyan}subc ${command} help${c.reset}
+    ${c.cyan}pisetu ${command} install${c.reset}
+    ${c.cyan}pisetu ${command} uninstall${c.reset}
+    ${c.cyan}pisetu ${command} help${c.reset}
 `);
 }
 
 function printRetiredSettings() {
   console.error(`
-  ${c.red}subc settings is no longer used.${c.reset} Use:
+  ${c.red}pisetu settings is no longer used.${c.reset} Use:
 
-    ${c.cyan}subc config${c.reset}                 List profiles
-    ${c.cyan}subc -p NAME config${c.reset}         Show a profile
-    ${c.cyan}subc -p NAME config edit${c.reset}    Open the profile env file
-    ${c.cyan}subc config help${c.reset}
+    ${c.cyan}pisetu config${c.reset}                 List profiles
+    ${c.cyan}pisetu -p NAME config${c.reset}         Show a profile
+    ${c.cyan}pisetu -p NAME config edit${c.reset}    Open the profile env file
+    ${c.cyan}pisetu config help${c.reset}
 `);
 }
 
 function printRetiredCursor() {
   console.error(`
-  ${c.red}subc no longer supports Cursor.${c.reset} Support ended in October 2026.
+  ${c.red}pisetu no longer supports Cursor.${c.reset} Support ended in October 2026.
 
-  To remove hooks that an earlier subc installed, open ~/.cursor/hooks.json
-  and delete the subconscious-hook entries under beforeSubmitPrompt and
+  To remove hooks that an earlier pisetu installed, open ~/.cursor/hooks.json
+  and delete the pisetu-hook entries under beforeSubmitPrompt and
   preCompact. Then delete these files:
 
-    ~/.cursor/hooks/subconscious-hook.sh
-    ~/.cursor/subconscious-hooks.env
+    ~/.cursor/hooks/pisetu-hook.sh
+    ~/.cursor/pisetu-hooks.env
 
   On Windows, the files are under %USERPROFILE%\\.cursor instead:
 
     %USERPROFILE%\\.cursor\\hooks.json
-    %USERPROFILE%\\.cursor\\hooks\\subconscious-hook.cjs
-    %USERPROFILE%\\.cursor\\subconscious-windows.json
+    %USERPROFILE%\\.cursor\\hooks\\pisetu-hook.cjs
+    %USERPROFILE%\\.cursor\\pisetu-windows.json
 `);
 }
 
@@ -342,7 +342,7 @@ function headlessPromptPosition(argv) {
 }
 
 function extractProfile(argv) {
-  let profileName = process.env.SUBC_PROFILE?.trim() || DEFAULT_PROFILE;
+  let profileName = process.env.PISETU_PROFILE?.trim() || DEFAULT_PROFILE;
   let profileExplicit = false;
   const args = [];
   // The headless prompt is opaque, even when it looks like --profile.
@@ -379,7 +379,7 @@ function requireNamedProfile(profile) {
   if (profile.name !== DEFAULT_PROFILE && !profile.exists) {
     throw new Error(
       `Profile '${profile.name}' does not exist. Create it with ` +
-        `subc -p ${profile.name} config --api-key KEY`,
+        `pisetu -p ${profile.name} config --api-key KEY`,
     );
   }
 }
@@ -460,7 +460,7 @@ async function main() {
       }
       if (!selection?.args?.length) return;
       if (selection.baseUrl?.trim()) {
-        process.env.SUBCONSCIOUS_BASE_URL = selection.baseUrl.trim();
+        process.env.PISETU_BASE_URL = selection.baseUrl.trim();
       }
       parsed = extractProfile(selection.args);
       ({ args, profileName, profileExplicit } = parsed);
@@ -547,10 +547,10 @@ async function main() {
     const profile = await loadProfile(profileName);
     const auth = await getApiKey(profile);
     const selectedModel = resolvedModelSetting(
-      process.env.SUBCONSCIOUS_MODEL || profile.values.MODEL,
+      process.env.PISETU_MODEL || profile.values.MODEL,
     );
     const baseUrl =
-      process.env.SUBCONSCIOUS_BASE_URL?.trim() ||
+      process.env.PISETU_BASE_URL?.trim() ||
       profile.values.GATEWAY_URL?.trim() ||
       RUNBOOK_DEFAULTS.GATEWAY_URL;
     const catalog = await resolveModelCatalog({

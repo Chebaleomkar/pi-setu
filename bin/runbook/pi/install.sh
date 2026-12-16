@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# ── Subconscious API Gateway — Pi setup ───────────────────────────────────────
+# ── Pi Setu API Gateway — Pi setup ───────────────────────────────────────
 # Point the Pi CLI at your gateway. Writes a model config with session headers
 # so the gateway can group Pi requests into Conversations.
 #
@@ -15,13 +15,13 @@
 #
 #   {
 #     "providers": {
-#       "subconscious": {
+#       "pisetu": {
 #         "baseUrl": "https://your-gateway.example/v1",
 #         "api": "openai-completions",
 #         "apiKey": "sk-gw-...",
-#         "headers": { "x-subconscious-client": "pi" },
+#         "headers": { "x-pi-setu-client": "pi" },
 #         "models": [{
-#           "id": "subconscious/glm-5.3-marathon",
+#           "id": "pisetu/glm-5.3-marathon",
 #           "contextWindow": 5000000,
 #           "maxTokens": 65536,
 #           "compat": {
@@ -36,10 +36,10 @@
 # The compat flags make Pi send x-session-affinity headers (openai-nosession)
 # so the gateway groups requests into Conversations.
 #
-# Also installs ~/.pi/agent/extensions/subconscious-image-window, which keeps
+# Also installs ~/.pi/agent/extensions/pisetu-image-window, which keeps
 # each request at the newest screenshots under a byte budget before upload.
 # Older versions also installed a compaction reporting extension and
-# ~/.pi/agent/subconscious.env; install and uninstall remove both.
+# ~/.pi/agent/pisetu.env; install and uninstall remove both.
 # Docs: https://pi.dev/docs/latest/extensions
 # ─────────────────────────────────────────────────────────────────────────────
 
@@ -58,13 +58,13 @@ MAX_TOKENS="${PI_MAX_TOKENS:-}"
 usage() {
   cat <<'EOF'
 Usage:
-  subc pi install [--gateway-url URL] [--api-key KEY] [--context-window N]
+  pisetu pi install [--gateway-url URL] [--api-key KEY] [--context-window N]
              [--max-tokens N]
-  subc pi uninstall
-  subc pi status
+  pisetu pi uninstall
+  pisetu pi status
 
-Merges a Subconscious provider into ~/.pi/agent/models.json without replacing
-other providers. Launch Pi with subc pi after install.
+Merges a Pi Setu provider into ~/.pi/agent/models.json without replacing
+other providers. Launch Pi with pisetu pi after install.
 
 Requires: jq. Restart Pi after install (or /reload for the extensions).
 EOF
@@ -107,7 +107,7 @@ done
 MODEL_ENTRIES_JSON=""
 while IFS= read -r model_id; do
   vision_fields=""
-  if subc_model_supports_vision "$model_id"; then
+  if pisetu_model_supports_vision "$model_id"; then
     vision_fields=',"input":["text","image"]'
   fi
   model_json="{\"id\":\"${model_id}\",\"contextWindow\":${CONTEXT_WINDOW},\"maxTokens\":${MAX_TOKENS},\"compat\":{\"sendSessionAffinityHeaders\":true,\"sessionAffinityFormat\":\"openai-nosession\"}${vision_fields}}"
@@ -116,19 +116,19 @@ while IFS= read -r model_id; do
   else
     MODEL_ENTRIES_JSON="$model_json"
   fi
-done <<< "${SUBC_MODEL_IDS:-}"
+done <<< "${PISETU_MODEL_IDS:-}"
 
 PI_DIR="${PI_CODING_AGENT_DIR:-${HOME}/.pi/agent}"
 MODELS_JSON="${PI_DIR}/models.json"
 EXTENSIONS_DIR="${PI_DIR}/extensions"
 # Keeps requests at the newest 30 images so a long session's upload stops growing.
-IMAGE_WINDOW_DST="${EXTENSIONS_DIR}/subconscious-image-window"
+IMAGE_WINDOW_DST="${EXTENSIONS_DIR}/pisetu-image-window"
 # Written by older versions for compaction reporting; removed on every run.
 LEGACY_FILES=(
-  "${EXTENSIONS_DIR}/subconscious-compaction.ts"
-  "${PI_DIR}/subconscious.env"
+  "${EXTENSIONS_DIR}/pisetu-compaction.ts"
+  "${PI_DIR}/pisetu.env"
 )
-MARKER='x-subconscious-client'
+MARKER='x-pi-setu-client'
 
 require_cmds() {
   local missing=0
@@ -163,7 +163,7 @@ write_config() {
       baseUrl: $baseUrl,
       api: "openai-completions",
       apiKey: $apiKey,
-      headers: { "x-subconscious-client": "pi" },
+      headers: { "x-pi-setu-client": "pi" },
       models: $models
     }') || return 1
   if [[ -f "$MODELS_JSON" ]]; then
@@ -171,11 +171,11 @@ write_config() {
     tmp="$(mktemp)"
     jq --argjson provider "$provider" '
       .providers = (.providers // {})
-      | .providers.subconscious = $provider
+      | .providers.pisetu = $provider
     ' "$MODELS_JSON" >"$tmp"
     mv "$tmp" "$MODELS_JSON"
   else
-    jq -n --argjson provider "$provider" '{providers: {subconscious: $provider}}' >"$MODELS_JSON"
+    jq -n --argjson provider "$provider" '{providers: {pisetu: $provider}}' >"$MODELS_JSON"
   fi
   chmod 600 "$MODELS_JSON"
 }
@@ -194,9 +194,9 @@ uninstall_config() {
   if [[ -f "$MODELS_JSON" ]]; then
     local tmp
     tmp="$(mktemp)"
-    jq 'del(.providers.subconscious)' "$MODELS_JSON" >"$tmp"
+    jq 'del(.providers.pisetu)' "$MODELS_JSON" >"$tmp"
     mv "$tmp" "$MODELS_JSON"
-    echo "Removed Subconscious provider from $MODELS_JSON"
+    echo "Removed Pi Setu provider from $MODELS_JSON"
   else
     echo "No Pi models.json at $MODELS_JSON"
   fi
@@ -210,8 +210,8 @@ status() {
   echo "config: $MODELS_JSON"
   if [[ -f "$MODELS_JSON" ]] && grep -q "$MARKER" "$MODELS_JSON" 2>/dev/null; then
     echo "status: installed"
-    echo "models: $(jq -r '[.providers.subconscious.models[].id] | join(", ")' "$MODELS_JSON" 2>/dev/null || echo 'unknown')"
-    echo "contextWindow: $(jq -r '.providers.subconscious.models[0].contextWindow // "unset"' "$MODELS_JSON" 2>/dev/null || echo 'unknown')"
+    echo "models: $(jq -r '[.providers.pisetu.models[].id] | join(", ")' "$MODELS_JSON" 2>/dev/null || echo 'unknown')"
+    echo "contextWindow: $(jq -r '.providers.pisetu.models[0].contextWindow // "unset"' "$MODELS_JSON" 2>/dev/null || echo 'unknown')"
   else
     echo "status: not installed"
   fi
@@ -223,7 +223,7 @@ status() {
   local file
   for file in "${LEGACY_FILES[@]}"; do
     if [[ -e "$file" ]]; then
-      echo "old file: $file (removed by subc pi install or uninstall)"
+      echo "old file: $file (removed by pisetu pi install or uninstall)"
     fi
   done
 }
@@ -238,7 +238,7 @@ case "$COMMAND" in
     write_config
     write_extension
     remove_legacy_files
-    echo "Merged Subconscious Pi provider into $MODELS_JSON"
+    echo "Merged Pi Setu Pi provider into $MODELS_JSON"
     echo "Installed image window extension at $IMAGE_WINDOW_DST"
     echo "Restart any running Pi sessions (or /reload for the extensions)."
     ;;

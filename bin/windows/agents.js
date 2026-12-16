@@ -94,10 +94,10 @@ export async function runWindowsAgent(agent, argv, dependencies) {
       preferredDirs,
     });
     if (!executable) {
-      // subc never installs a third-party agent; it only says how.
+      // pisetu never installs a third-party agent; it only says how.
       const { command, url } = installAdvice(agent, 'win32');
       console.error(
-        `${agent.name} isn't installed. subc doesn't install it. Install it yourself, then rerun subc ${agentCommandName(agent)}.`,
+        `${agent.name} isn't installed. pisetu doesn't install it. Install it yourself, then rerun pisetu ${agentCommandName(agent)}.`,
       );
       if (command) console.error(`  Install it with: ${command}`);
       console.error(`  Official install page: ${url}`);
@@ -147,7 +147,7 @@ export async function runWindowsAgent(agent, argv, dependencies) {
   if (spec.command === bin) spec.command = executable;
   // Headless stdout belongs to the agent alone.
   (headless ? console.error : console.log)(
-    `  Launching ${agent.name} on Subconscious (${model})\n`,
+    `  Launching ${agent.name} on Pi Setu (${model})\n`,
   );
   return finish(await executeWindowsLaunch(spec, runWindows));
 }

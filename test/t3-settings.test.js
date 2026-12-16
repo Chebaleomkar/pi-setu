@@ -19,13 +19,13 @@ after(async () => {
   for (const root of roots) await fs.rm(root, { recursive: true, force: true });
 });
 
-const LAUNCHER = '/opt/subc home/bin/subc-t3-codex';
-const CODEX_HOME = '/opt/subc home/t3/codex/default';
+const LAUNCHER = '/opt/pisetu home/bin/pisetu-t3-codex';
+const CODEX_HOME = '/opt/pisetu home/t3/codex/default';
 
-/** A T3 home with the given settings text, and where subc keeps backups. */
+/** A T3 home with the given settings text, and where pisetu keeps backups. */
 async function t3Home(settings, { mode = 0o644 } = {}) {
   const root = await fs.realpath(
-    await fs.mkdtemp(path.join(os.tmpdir(), 'subc-t3-settings-')),
+    await fs.mkdtemp(path.join(os.tmpdir(), 'pisetu-t3-settings-')),
   );
   roots.push(root);
   const home = path.join(root, '.t3');
@@ -55,7 +55,7 @@ async function t3Home(settings, { mode = 0o644 } = {}) {
 
 const ours = (extra = {}, config = {}) => ({
   driver: 'codex',
-  displayName: 'Subconscious (Codex)',
+  displayName: 'Pi Setu (Codex)',
   enabled: true,
   config: {
     setupMode: 'existing',
@@ -175,7 +175,7 @@ test('install repairs its own entry and keeps fields it does not manage', {
   assert.deepEqual((await inspectT3(box.target)).drift, []);
 });
 
-test('a provider with the same id that subc did not write blocks install', {
+test('a provider with the same id that pisetu did not write blocks install', {
   skip,
 }, async () => {
   for (const foreign of [
@@ -209,14 +209,14 @@ test('the launcher already used by another provider id blocks install', {
 }, async () => {
   const box = await t3Home({
     ...BASE,
-    providerInstances: { 'my-subc': ours({ displayName: 'Mine' }) },
+    providerInstances: { 'my-pisetu': ours({ displayName: 'Mine' }) },
   });
   const report = await inspectT3(box.target);
-  assert.deepEqual(report.duplicates, ['my-subc']);
-  assert.match(settingsBlockers(report).join('\n'), /my-subc/);
+  assert.deepEqual(report.duplicates, ['my-pisetu']);
+  assert.match(settingsBlockers(report).join('\n'), /my-pisetu/);
   await assert.rejects(
     installT3Provider(box.target, { backupDir: box.backupDir, settleMs: 0 }),
-    /my-subc/,
+    /my-pisetu/,
   );
 });
 
@@ -301,7 +301,7 @@ test('an entry T3 drops during its reload is written again', {
   skip,
 }, async () => {
   const box = await t3Home(BASE);
-  // Play T3 rewriting the file from settings it held before subc's write.
+  // Play T3 rewriting the file from settings it held before pisetu's write.
   let dropped = false;
   const stale = `${JSON.stringify(BASE, null, '\t')}\n`;
   const watcher = (async () => {
@@ -352,7 +352,7 @@ test('a write that lands before the compare is kept and retried', {
   assert.ok(settings.providerInstances[T3_INSTANCE_ID]);
 });
 
-test('uninstall removes only subc entry and keeps a backup', {
+test('uninstall removes only pisetu entry and keeps a backup', {
   skip,
 }, async () => {
   const box = await t3Home({

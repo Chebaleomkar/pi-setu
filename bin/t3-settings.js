@@ -1,5 +1,5 @@
 /**
- * Everything subc knows about T3 Code's server settings file lives here.
+ * Everything pisetu knows about T3 Code's server settings file lives here.
  *
  * T3 Code keeps its providers in `<T3 home>/userdata/settings.json`, under
  * `providerInstances`. Each entry is an envelope
@@ -8,10 +8,10 @@
  * watches the file and reloads it about 100 ms after a change, so a write
  * here takes effect without restarting T3.
  *
- * subc owns one entry per provider, such as `subconscious-codex`. It never
+ * pisetu owns one entry per provider, such as `pisetu-codex`. It never
  * changes another entry, the secret store, the default provider, or text
- * generation. An entry is subc's when it has the provider's driver and its
- * binary is the launcher subc wrote. Every function takes a `target`: the T3
+ * generation. An entry is pisetu's when it has the provider's driver and its
+ * binary is the launcher pisetu wrote. Every function takes a `target`: the T3
  * home, the launcher path, the agent home path when the provider has one,
  * and the provider descriptor from `t3-providers.js`.
  */
@@ -140,7 +140,7 @@ function launcherOf(entry) {
   return isObject(entry?.config) ? entry.config.binaryPath : undefined;
 }
 
-/** True when the entry has the provider's driver and runs subc's launcher. */
+/** True when the entry has the provider's driver and runs pisetu's launcher. */
 function isOwnedEntry(entry, target) {
   return (
     isObject(entry) &&
@@ -150,7 +150,7 @@ function isOwnedEntry(entry, target) {
 }
 
 /**
- * The managed fields that differ from what subc writes. T3 Code 0.1.11 folds
+ * The managed fields that differ from what pisetu writes. T3 Code 0.1.11 folds
  * `config.enabled` into the envelope's `enabled`, so only a `false` in
  * either place is drift.
  */
@@ -173,7 +173,7 @@ function driftOf(entry, target) {
 }
 
 /**
- * The entry subc writes. A repaired entry keeps the fields subc does not
+ * The entry pisetu writes. A repaired entry keeps the fields pisetu does not
  * manage, such as an accent color or custom models.
  */
 function expectedEntry(target, current = {}) {
@@ -202,7 +202,7 @@ function survived(entry, target) {
 
 /**
  * Look at T3 Code's settings without changing anything. `target` names the
- * provider, its launcher, and the agent home subc's entry should use.
+ * provider, its launcher, and the agent home pisetu's entry should use.
  *
  * `state` is one of missing, malformed, unsupported, unsafe, or ok. `entry`
  * is absent, owned, or conflict, and `duplicates` lists other instance ids
@@ -251,7 +251,7 @@ export async function inspectT3(target) {
       report.drift = driftOf(ours, target);
     } else {
       report.entry = 'conflict';
-      report.problem = `T3 Code already has a provider named ${instanceId} that subc did not create. Rename or remove it in T3 Code, then retry.`;
+      report.problem = `T3 Code already has a provider named ${instanceId} that pisetu did not create. Rename or remove it in T3 Code, then retry.`;
     }
   }
   report.duplicates = Object.entries(instances)
@@ -260,23 +260,23 @@ export async function inspectT3(target) {
   return report;
 }
 
-/** Problems that stop subc from writing the settings file, if any. */
+/** Problems that stop pisetu from writing the settings file, if any. */
 export function settingsBlockers(report, { forRemoval = false } = {}) {
   const blockers = [];
   if (report.policy === 'present')
     blockers.push(
-      'T3 Code runs under a managed policy, so subc does not edit its settings. Ask your administrator to add the provider.',
+      'T3 Code runs under a managed policy, so pisetu does not edit its settings. Ask your administrator to add the provider.',
     );
   if (report.policy === 'unreadable')
     blockers.push(
-      `${path.join(report.home, 'userdata', 'server-runtime.json')} is not valid JSON, so subc cannot tell whether a managed policy applies.`,
+      `${path.join(report.home, 'userdata', 'server-runtime.json')} is not valid JSON, so pisetu cannot tell whether a managed policy applies.`,
     );
   if (report.state !== 'ok') blockers.push(report.problem);
-  // Removal skips a foreign entry with subc's id instead of failing on it.
+  // Removal skips a foreign entry with pisetu's id instead of failing on it.
   if (!forRemoval && report.entry === 'conflict') blockers.push(report.problem);
   if (!forRemoval && report.duplicates.length)
     blockers.push(
-      `T3 Code already runs the Subconscious launcher as provider ${report.duplicates.join(', ')}. Remove that provider in T3 Code, then retry.`,
+      `T3 Code already runs the Pi Setu launcher as provider ${report.duplicates.join(', ')}. Remove that provider in T3 Code, then retry.`,
     );
   return blockers;
 }
@@ -313,14 +313,14 @@ async function backup(text, backupDir) {
  * place, so T3 never reads half a file.
  *
  * The check and the rename are two steps. A T3 Code save that lands between
- * them is lost. T3 Code takes no lock that subc could share, so this only
+ * them is lost. T3 Code takes no lock that pisetu could share, so this only
  * keeps the window small: the compare runs right before the rename. T3 Code
  * saves only when the user changes a setting.
  */
 async function replaceIfUnchanged(target, mode, expected, next) {
   const temp = path.join(
     path.dirname(target),
-    `.settings.json.subc-${process.pid}-${randomBytes(4).toString('hex')}`,
+    `.settings.json.pisetu-${process.pid}-${randomBytes(4).toString('hex')}`,
   );
   await fs.writeFile(temp, next, { mode, flag: 'wx' });
   try {
@@ -366,7 +366,7 @@ async function edit(target, backupDir, change) {
     }
   }
   throw new Error(
-    `${files.settings} kept changing while subc tried to update it. Retry when T3 Code is idle.`,
+    `${files.settings} kept changing while pisetu tried to update it. Retry when T3 Code is idle.`,
   );
 }
 
@@ -377,7 +377,7 @@ async function readEntry(target) {
 }
 
 /**
- * Add or repair subc's provider entry, then wait out T3's reload and read the
+ * Add or repair pisetu's provider entry, then wait out T3's reload and read the
  * file again to confirm the entry is still there. Throws when the settings
  * are blocked or the entry did not survive.
  */
@@ -393,7 +393,7 @@ export async function installT3Provider(target, options = {}) {
       const current = instances[instanceId];
       if (current !== undefined && !isOwnedEntry(current, target))
         throw new Error(
-          `T3 Code now has a provider named ${instanceId} that subc did not create.`,
+          `T3 Code now has a provider named ${instanceId} that pisetu did not create.`,
         );
       const next = expectedEntry(target, current);
       if (
@@ -417,7 +417,7 @@ export async function installT3Provider(target, options = {}) {
 }
 
 /**
- * Remove subc's entry and nothing else. Threads and other providers stay.
+ * Remove pisetu's entry and nothing else. Threads and other providers stay.
  * Returns whether an entry was removed; a foreign entry with the same id is
  * left alone.
  */

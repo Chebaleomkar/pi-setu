@@ -1,17 +1,17 @@
-// Codex replaces the configured exclude list when subc supplies one on the command line.
+// Codex replaces the configured exclude list when pisetu supplies one on the command line.
 // Preserve names from every applicable layer, or disable snapshots if a policy is ambiguous.
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
-// The env names subc itself gives the gateway key on a codex launch. Kept
+// The env names pisetu itself gives the gateway key on a codex launch. Kept
 // in sync with the static value of the shell_environment_policy.exclude
 // entry in bin/runbook/codex/agent.json, which carries it into the argv.
 export const SNAPSHOT_EXCLUDE_OURS = [
-  'SUBCONSCIOUS_API_KEY',
+  'PISETU_API_KEY',
   'CODEX_API_KEY',
   'API_KEY',
-  'SUBC_API_KEY',
+  'PI_SETU_API_KEY',
 ];
 
 // The first Codex release that applies shell_environment_policy.exclude to
@@ -226,7 +226,7 @@ export function extraExcludeNames(ours, theirs) {
   return names;
 }
 
-/** subc's names plus the user's, deduplicated, subc's first. */
+/** pisetu's names plus the user's, deduplicated, pisetu's first. */
 export function unionExclude(ours, theirs) {
   return [...ours, ...extraExcludeNames(ours, theirs)];
 }
@@ -299,10 +299,10 @@ export function userExcludeFragmentNames(fragments) {
 
 // A null union leaves the user policy in place with snapshots disabled.
 export function snapshotExcludeUnion(env) {
-  if (env.SUBC_CODEX_SNAPSHOT_OFF === '1') return null;
+  if (env.PISETU_CODEX_SNAPSHOT_OFF === '1') return null;
   return unionExclude(
     SNAPSHOT_EXCLUDE_OURS,
-    userExcludeFragmentNames(env.SUBC_CODEX_USER_EXCLUDES),
+    userExcludeFragmentNames(env.PISETU_CODEX_USER_EXCLUDES),
   );
 }
 

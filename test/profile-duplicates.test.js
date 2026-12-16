@@ -5,9 +5,9 @@ import path from 'node:path';
 import { after, test } from 'node:test';
 
 const root = await fs.mkdtemp(
-  path.join(os.tmpdir(), 'subc-profile-duplicates-'),
+  path.join(os.tmpdir(), 'pisetu-profile-duplicates-'),
 );
-process.env.SUBC_CONFIG_DIR = root;
+process.env.PISETU_CONFIG_DIR = root;
 const { clearProfileApiKey, ensureProfile, loadProfile, updateProfile } =
   await import('../bin/profiles.js');
 after(async () => fs.rm(root, { recursive: true, force: true }));
@@ -16,7 +16,7 @@ test('profile updates replace every duplicate definition while preserving other 
   const original = await ensureProfile('duplicates', 'sk-first');
   await fs.appendFile(
     original.path,
-    '\n# Keep this comment\nexport API_KEY=sk-second\r\nAPI_KEY=sk-last\nexport GATEWAY_URL=https://old.example\nMODEL=subconscious/old\nCUSTOM_VALUE=keep-me\n',
+    '\n# Keep this comment\nexport API_KEY=sk-second\r\nAPI_KEY=sk-last\nexport GATEWAY_URL=https://old.example\nMODEL=pisetu/old\nCUSTOM_VALUE=keep-me\n',
   );
   const updated = await updateProfile('duplicates', {
     API_KEY: 'sk-new',
@@ -31,7 +31,7 @@ test('profile updates replace every duplicate definition while preserving other 
   assert.match(text, /CUSTOM_VALUE=keep-me/);
   assert.doesNotMatch(
     text,
-    /sk-first|sk-second|sk-last|https:\/\/old\.example|subconscious\/old/,
+    /sk-first|sk-second|sk-last|https:\/\/old\.example|pisetu\/old/,
   );
 });
 

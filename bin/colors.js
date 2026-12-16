@@ -14,7 +14,7 @@ const rgb = (red, green, blue) =>
   colorEnabled ? `\x1b[38;2;${red};${green};${blue}m` : '';
 const bgRgb = (red, green, blue) =>
   colorEnabled ? `\x1b[48;2;${red};${green};${blue}m` : '';
-// Match the Subconscious Code brand palette exactly (#FF5C27).
+// Match the Pi Setu brand palette exactly (#FF5C27).
 export const BRAND_ORANGE = '\x1b[38;2;255;92;39m';
 
 export const c = {

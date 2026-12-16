@@ -20,13 +20,13 @@ const ca = fs.readFileSync(path.join(fixtures, 'localhost-cert.pem'));
 test('describeFetchError surfaces the cause code and host', () => {
   const error = new TypeError('fetch failed');
   error.cause = Object.assign(
-    new Error('getaddrinfo ENOTFOUND platform.subconscious.dev'),
+    new Error('getaddrinfo ENOTFOUND console.inference.paytm.com'),
     { code: 'ENOTFOUND' },
   );
   const message = describeFetchError(error);
   assert.match(message, /^fetch failed/);
   assert.match(message, /ENOTFOUND/);
-  assert.match(message, /platform\.subconscious\.dev/);
+  assert.match(message, /console\.inference\.paytm\.com/);
 });
 
 test('describeFetchError walks nested cause chains', () => {
@@ -61,13 +61,13 @@ test('describeFetchError leaves plain errors unchanged', () => {
 
 test('proxyForUrl honors HTTPS_PROXY and lower-case variants', () => {
   assert.equal(
-    proxyForUrl('https://platform.subconscious.dev/x', {
+    proxyForUrl('https://console.inference.paytm.com/x', {
       HTTPS_PROXY: 'http://proxy.corp:8080',
     })?.href,
     'http://proxy.corp:8080/',
   );
   assert.equal(
-    proxyForUrl('https://platform.subconscious.dev/x', {
+    proxyForUrl('https://console.inference.paytm.com/x', {
       https_proxy: 'http://proxy.corp:8080',
     })?.href,
     'http://proxy.corp:8080/',
@@ -77,10 +77,10 @@ test('proxyForUrl honors HTTPS_PROXY and lower-case variants', () => {
 test('proxyForUrl respects NO_PROXY host and suffix matches', () => {
   const env = {
     HTTPS_PROXY: 'http://proxy.corp:8080',
-    NO_PROXY: 'localhost,.subconscious.dev,example.com',
+    NO_PROXY: 'localhost,.inference.paytm.com,example.com',
   };
-  assert.equal(proxyForUrl('https://platform.subconscious.dev/x', env), null);
-  assert.equal(proxyForUrl('https://api.subconscious.dev/x', env), null);
+  assert.equal(proxyForUrl('https://console.inference.paytm.com/x', env), null);
+  assert.equal(proxyForUrl('https://api.inference.paytm.com/x', env), null);
   assert.equal(proxyForUrl('https://example.com/x', env), null);
   assert.equal(proxyForUrl('https://localhost/x', env), null);
   assert.notEqual(proxyForUrl('https://other.test/x', env), null);
@@ -88,18 +88,18 @@ test('proxyForUrl respects NO_PROXY host and suffix matches', () => {
 
 test('proxyForUrl accepts a wildcard NO_PROXY', () => {
   const env = { HTTPS_PROXY: 'http://proxy.corp:8080', NO_PROXY: '*' };
-  assert.equal(proxyForUrl('https://platform.subconscious.dev/x', env), null);
+  assert.equal(proxyForUrl('https://console.inference.paytm.com/x', env), null);
 });
 
 test('proxyForUrl ignores malformed and non-http proxy values', () => {
   assert.equal(
-    proxyForUrl('https://platform.subconscious.dev/x', {
+    proxyForUrl('https://console.inference.paytm.com/x', {
       HTTPS_PROXY: 'not a url',
     }),
     null,
   );
   assert.equal(
-    proxyForUrl('https://platform.subconscious.dev/x', {
+    proxyForUrl('https://console.inference.paytm.com/x', {
       HTTPS_PROXY: 'socks5://proxy.corp:1080',
     }),
     null,
@@ -108,11 +108,11 @@ test('proxyForUrl ignores malformed and non-http proxy values', () => {
 
 test('describeProxy reports the proxy host without credentials', () => {
   const env = { HTTPS_PROXY: 'http://user:pass@proxy.corp:8080' };
-  const described = describeProxy('https://platform.subconscious.dev/x', env);
+  const described = describeProxy('https://console.inference.paytm.com/x', env);
   assert.equal(described, 'http://proxy.corp:8080');
   assert.doesNotMatch(described, /user|pass/);
   assert.equal(
-    describeProxy('https://platform.subconscious.dev/x', { NO_PROXY: '*' }),
+    describeProxy('https://console.inference.paytm.com/x', { NO_PROXY: '*' }),
     null,
   );
 });
@@ -222,7 +222,7 @@ test('createProxyFetch rejects when the proxy drops the CONNECT', async () => {
 
 test('createProxyFetch is not used for plain http targets', async () => {
   // A CONNECT tunnel would speak TLS to a plaintext origin. The
-  // SUBCONSCIOUS_URL local-development flow (http://localhost:3000) must keep
+  // PISETU_URL local-development flow (http://localhost:3000) must keep
   // working, so plain http goes straight to the base fetch.
   const calls = [];
   const baseFetch = async (url) => {
@@ -304,7 +304,7 @@ test('createProxyFetch decodes a gzip response body', async () => {
 // Every outbound request in the CLI must honor the proxy env vars, not just
 // login. These assert each module's default fetch is proxy-aware by pointing
 // HTTPS_PROXY at a closed port and showing the request fails through it.
-test('subc command modules default to the proxy-aware fetch', async () => {
+test('pisetu command modules default to the proxy-aware fetch', async () => {
   const { fetchUsage } = await import('../bin/usage.js');
   const { submitFeedback } = await import('../bin/feedback.js');
   const { fetchLatestVersion } = await import('../bin/upgrade.js');
@@ -315,12 +315,12 @@ test('subc command modules default to the proxy-aware fetch', async () => {
   delete process.env.no_proxy;
   try {
     await assert.rejects(
-      fetchUsage('key', 'https://platform.subconscious.dev'),
+      fetchUsage('key', 'https://console.inference.paytm.com'),
       (error) =>
         error.code === 'ECONNREFUSED' || /ECONNREFUSED/.test(error.message),
     );
     await assert.rejects(
-      submitFeedback('key', 'https://platform.subconscious.dev', {}),
+      submitFeedback('key', 'https://console.inference.paytm.com', {}),
       (error) =>
         error.code === 'ECONNREFUSED' || /ECONNREFUSED/.test(error.message),
     );
@@ -343,10 +343,10 @@ test('model discovery routes through the proxy and falls back cleanly', async ()
   delete process.env.no_proxy;
   try {
     const result = await resolveModelCatalog({
-      baseUrl: 'https://api.subconscious.dev',
+      baseUrl: 'https://api.inference.paytm.com',
       apiKey: 'key',
-      selectedModel: 'subconscious/glm-5.3-marathon',
-      fallbackModels: ['subconscious/glm-5.3-marathon'],
+      selectedModel: 'pisetu/glm-5.3-marathon',
+      fallbackModels: ['pisetu/glm-5.3-marathon'],
     });
     assert.equal(result.source, 'packaged');
     assert.ok(result.error, 'expected the proxy failure to be recorded');
@@ -508,7 +508,7 @@ test('offline commands still run with SYSTEM_CA=on', async () => {
   const os = await import('node:os');
   const { spawnSync } = await import('node:child_process');
   const cli = fileURLToPath(new URL('../bin/cli.js', import.meta.url));
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'subc-ca-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'pisetu-ca-'));
   fs.mkdirSync(path.join(dir, 'profiles'), { recursive: true });
   fs.writeFileSync(
     path.join(dir, 'profiles', 'default.env'),
@@ -523,7 +523,7 @@ test('offline commands still run with SYSTEM_CA=on', async () => {
       ['--help'],
     ]) {
       const result = spawnSync(process.execPath, [cli, ...args], {
-        env: { ...process.env, SUBC_CONFIG_DIR: dir, NO_COLOR: '1' },
+        env: { ...process.env, PISETU_CONFIG_DIR: dir, NO_COLOR: '1' },
         encoding: 'utf8',
       });
       assert.equal(result.status, 0, `${args.join(' ')}: ${result.stderr}`);
@@ -554,7 +554,7 @@ test('refuseUnsupportedSystemCa names the profile file to edit', async (t) => {
   assert.match(lines.join('\n'), /\/tmp\/p\/default\.env/);
 });
 
-test('subc re-execs with SYSTEM_CA=on and mirrors the exit status', async (t) => {
+test('pisetu re-execs with SYSTEM_CA=on and mirrors the exit status', async (t) => {
   const os = await import('node:os');
   const { spawn } = await import('node:child_process');
   if (!process.allowedNodeEnvironmentFlags?.has('--use-system-ca')) {
@@ -567,7 +567,7 @@ test('subc re-execs with SYSTEM_CA=on and mirrors the exit status', async (t) =>
   // refused, so both runs fail the same way.
   const run = (extraEnv) =>
     new Promise((resolve) => {
-      const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'subc-ca-'));
+      const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'pisetu-ca-'));
       fs.mkdirSync(path.join(dir, 'profiles'), { recursive: true });
       fs.writeFileSync(
         path.join(dir, 'profiles', 'default.env'),
@@ -575,8 +575,8 @@ test('subc re-execs with SYSTEM_CA=on and mirrors the exit status', async (t) =>
       );
       const env = {
         ...process.env,
-        SUBC_CONFIG_DIR: dir,
-        SUBC_DISABLE_UPDATE_CHECK: '1',
+        PISETU_CONFIG_DIR: dir,
+        PISETU_DISABLE_UPDATE_CHECK: '1',
         NO_COLOR: '1',
       };
       for (const key of [
@@ -584,7 +584,7 @@ test('subc re-execs with SYSTEM_CA=on and mirrors the exit status', async (t) =>
         'https_proxy',
         'HTTP_PROXY',
         'http_proxy',
-        'SUBCONSCIOUS_URL',
+        'PISETU_URL',
       ]) {
         delete env[key];
       }

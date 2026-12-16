@@ -3,7 +3,7 @@
   "command": "pi",
   "aliases": [],
   "name": "Pi",
-  "description": "Refresh Pi with the live Subconscious model catalog and launch the active profile model.",
+  "description": "Refresh Pi with the live Pi Setu model catalog and launch the active profile model.",
   "protocol": "openai",
   "homepage": "https://pi.dev",
   "install": {
@@ -14,23 +14,23 @@
     "version": null,
     "minimum_version": null,
     "verified": false,
-    "note": "No install command is defined; subc expects pi on PATH."
+    "note": "No install command is defined; pisetu expects pi on PATH."
   },
   "runbook": {
     "mode": "launch",
     "script": "run.sh",
     "setup_script": "install.sh",
     "setup_actions": ["install", "status", "uninstall"],
-    "after_install": "Start a fresh session with subc pi."
+    "after_install": "Start a fresh session with pisetu pi."
   },
   "help": {
-    "usage": "subc [-p NAME] pi [help|install|status|uninstall] [Pi arguments...]",
-    "behavior": "Refreshes the persistent Subconscious provider from the live catalog, then launches Pi.",
+    "usage": "pisetu [-p NAME] pi [help|install|status|uninstall] [Pi arguments...]",
+    "behavior": "Refreshes the persistent Pi Setu provider from the live catalog, then launches Pi.",
     "options": [
       ["help", "Show this help"],
-      ["install", "Refresh the Subconscious provider without launching Pi"],
+      ["install", "Refresh the Pi Setu provider without launching Pi"],
       ["status", "Inspect the persistent Pi provider"],
-      ["uninstall", "Remove only the Subconscious Pi provider and extensions"],
+      ["uninstall", "Remove only the Pi Setu Pi provider and extensions"],
       ["--model MODEL", "Override the profile model for this launch"]
     ],
     "args": ["ARGS...", "Pass arguments directly to Pi"]
@@ -47,18 +47,11 @@
     }
   ],
   "launch": {
-    "argv": [
-      "pi",
-      "--provider",
-      "subconscious",
-      "--model",
-      "{model}",
-      "{args}"
-    ],
+    "argv": ["pi", "--provider", "pisetu", "--model", "{model}", "{args}"],
     "headless_argv": [
       "pi",
       "--provider",
-      "subconscious",
+      "pisetu",
       "--model",
       "{model}",
       "--print",
@@ -102,79 +95,79 @@
       "path": "~/.pi/agent/models.json",
       "lifetime": "persistent",
       "value": {
-        "providers.subconscious.baseUrl": "{baseUrlV1}",
-        "providers.subconscious.api": "openai-completions",
-        "providers.subconscious.apiKey": "{apiKey}",
-        "providers.subconscious.headers": {
-          "x-subconscious-client": "pi"
+        "providers.pisetu.baseUrl": "{baseUrlV1}",
+        "providers.pisetu.api": "openai-completions",
+        "providers.pisetu.apiKey": "{apiKey}",
+        "providers.pisetu.headers": {
+          "x-pi-setu-client": "pi"
         },
-        "providers.subconscious.models[].contextWindow": "${PI_CONTEXT_WINDOW}",
-        "providers.subconscious.models[].maxTokens": "${PI_MAX_TOKENS}",
-        "providers.subconscious.models[].compat": {
+        "providers.pisetu.models[].contextWindow": "${PI_CONTEXT_WINDOW}",
+        "providers.pisetu.models[].maxTokens": "${PI_MAX_TOKENS}",
+        "providers.pisetu.models[].compat": {
           "sendSessionAffinityHeaders": true,
           "sessionAffinityFormat": "openai-nosession"
         }
       },
-      "description": "Subconscious provider, written by install.sh and merged in; other providers are kept. Mode 600; holds the key in plain text."
+      "description": "Pi Setu provider, written by install.sh and merged in; other providers are kept. Mode 600; holds the key in plain text."
     },
     {
       "kind": "dir",
-      "path": "~/.pi/agent/extensions/subconscious-image-window",
+      "path": "~/.pi/agent/extensions/pisetu-image-window",
       "lifetime": "persistent",
-      "description": "Extension that keeps requests to the newest 30 images within a byte budget. install also removes the compaction extension and subconscious.env that older versions wrote."
+      "description": "Extension that keeps requests to the newest 30 images within a byte budget. install also removes the compaction extension and pisetu.env that older versions wrote."
     }
   ],
   "capabilities": {
     "compaction": {
       "default": "on",
       "on": {
-        "set_by_subc": true,
+        "set_by_pisetu": true,
         "kind": "config-field",
-        "name": "providers.subconscious.models[].contextWindow",
+        "name": "providers.pisetu.models[].contextWindow",
         "value": "${PI_CONTEXT_WINDOW}",
         "verified": false,
-        "note": "subc sets contextWindow. That Pi compacts relative to it comes only from the profile setting description.",
+        "note": "pisetu sets contextWindow. That Pi compacts relative to it comes only from the profile setting description.",
         "config": "~/.pi/agent/models.json"
       },
       "off": {
-        "set_by_subc": false,
+        "set_by_pisetu": false,
         "kind": "config-field",
         "name": "compaction.enabled",
         "value": false,
         "verified": false,
-        "note": "Upstream Pi setting. subc never sets it, and this repo does not confirm its location or behaviour.",
+        "note": "Upstream Pi setting. pisetu never sets it, and this repo does not confirm its location or behaviour.",
         "config": "Pi settings (location unverified)"
       },
       "threshold": {
-        "set_by_subc": true,
+        "set_by_pisetu": true,
         "kind": "config-field",
-        "name": "providers.subconscious.models[].contextWindow",
+        "name": "providers.pisetu.models[].contextWindow",
         "value": "${PI_CONTEXT_WINDOW}",
         "verified": false,
-        "note": "subc sets contextWindow. That Pi compacts relative to it comes only from the profile setting description. Pi's reserveTokens also moves the trigger; subc never sets it.",
+        "note": "pisetu sets contextWindow. That Pi compacts relative to it comes only from the profile setting description. Pi's reserveTokens also moves the trigger; pisetu never sets it.",
         "semantics": "window",
         "config": "~/.pi/agent/models.json"
       }
     },
     "mcp": {
-      "configured_by_subc": false,
+      "configured_by_pisetu": false,
       "transports": null,
       "verified": false,
-      "note": "subc configures no MCP servers."
+      "note": "pisetu configures no MCP servers."
     },
     "headers": [
       {
-        "name": "x-subconscious-client",
+        "name": "x-pi-setu-client",
         "value": "pi",
         "on": "model requests",
-        "set_by_subc": true,
+        "set_by_pisetu": true,
         "verified": true
       },
       {
         "name": "x-session-affinity",
         "value": "session ID",
         "on": "model requests",
-        "set_by_subc": true,
+        "set_by_pisetu": true,
         "verified": false,
         "note": "Enabled by compat.sendSessionAffinityHeaders; the header name comes from an install.sh comment."
       }

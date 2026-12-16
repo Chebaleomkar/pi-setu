@@ -5,13 +5,13 @@ import {
   modelSupportsVision,
 } from './model-capabilities.js';
 
-export const OPENCODE_PROVIDER_ID = 'subconscious';
+export const OPENCODE_PROVIDER_ID = 'pisetu';
 // A directory: OpenCode 2.x loads plugins from directories by path and skips
 // single files.
 const OPENCODE_PLUGIN_DIR = fileURLToPath(
   new URL('./runbook/opencode/plugin', import.meta.url),
 );
-export const OPENCODE_PROVIDER_NAME = 'Subconscious Gateway';
+export const OPENCODE_PROVIDER_NAME = 'Pi Setu Gateway';
 
 const ACRONYMS = new Set([
   'gpt',
@@ -36,12 +36,10 @@ function formatToken(token) {
   return token.charAt(0).toUpperCase() + token.slice(1).toLowerCase();
 }
 
-/** Drop the subconscious/ prefix, then capitalize each dash-separated token. */
+/** Drop the pisetu/ prefix, then capitalize each dash-separated token. */
 export function opencodeModelDisplayName(modelId) {
   const text = String(modelId ?? '').trim();
-  const slug = text.startsWith('subconscious/')
-    ? text.slice('subconscious/'.length)
-    : text;
+  const slug = text.startsWith('pisetu/') ? text.slice('pisetu/'.length) : text;
   return slug.split(/[-_]/).filter(Boolean).map(formatToken).join(' ');
 }
 
@@ -78,10 +76,10 @@ export function buildOpenCodeConfig({
 }) {
   return {
     $schema: 'https://opencode.ai/config.json',
-    // Only the Subconscious provider: OpenCode would otherwise list its own
+    // Only the Pi Setu provider: OpenCode would otherwise list its own
     // opencode.ai models and any local Ollama models next to the catalog.
     enabled_providers: [OPENCODE_PROVIDER_ID],
-    disabled_providers: ['subconscious-cli'],
+    disabled_providers: ['pi-setu-cli'],
     // Trims each request to the newest images before upload.
     plugins: [OPENCODE_PLUGIN_DIR],
     provider: {
@@ -90,10 +88,10 @@ export function buildOpenCodeConfig({
         name: OPENCODE_PROVIDER_NAME,
         options: {
           baseURL: `${baseUrl}/v1`,
-          apiKey: '{env:SUBCONSCIOUS_API_KEY}',
+          apiKey: '{env:PISETU_API_KEY}',
           // The gateway labels the conversation's coding agent from this
           // header. OpenCode sends no other signal that names it.
-          headers: { 'x-subconscious-client': 'opencode' },
+          headers: { 'x-pi-setu-client': 'opencode' },
           modelsDiscovery: { enabled: false },
         },
         models: buildOpenCodeModels(modelIds, { context, output, entries }),
@@ -103,7 +101,7 @@ export function buildOpenCodeConfig({
   };
 }
 
-/** The launch config for the env subc passes to OpenCode. */
+/** The launch config for the env pisetu passes to OpenCode. */
 export function openCodeConfigFromEnv(env) {
   return buildOpenCodeConfig({
     baseUrl: String(env.GATEWAY_URL ?? '').replace(/\/+$/, ''),
@@ -114,6 +112,6 @@ export function openCodeConfigFromEnv(env) {
       'OPENCODE_CONTEXT_LIMIT',
     ),
     output: positiveInteger(env.OPENCODE_OUTPUT_LIMIT, 'OPENCODE_OUTPUT_LIMIT'),
-    entries: catalogEntriesFromMetadata(env.SUBC_MODEL_METADATA),
+    entries: catalogEntriesFromMetadata(env.PISETU_MODEL_METADATA),
   });
 }

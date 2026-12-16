@@ -5,11 +5,11 @@ import path from 'node:path';
 import { after, test } from 'node:test';
 
 const testConfigDir = await fs.mkdtemp(
-  path.join(os.tmpdir(), 'subc-profiles-test-'),
+  path.join(os.tmpdir(), 'pisetu-profiles-test-'),
 );
-process.env.SUBC_CONFIG_DIR = testConfigDir;
+process.env.PISETU_CONFIG_DIR = testConfigDir;
 process.env.NO_COLOR = '1';
-process.env.SUBC_DISABLE_UPDATE_CHECK = '1';
+process.env.PISETU_DISABLE_UPDATE_CHECK = '1';
 
 const profiles = await import('../bin/profiles.js');
 const agents = await import('../bin/agents.js');
@@ -72,7 +72,7 @@ test('config lists profiles by default and shows a named profile', async () => {
   const cli = new URL('../bin/cli.js', import.meta.url);
   const listed = spawnSync(process.execPath, [cli.pathname, 'config'], {
     encoding: 'utf-8',
-    env: { ...process.env, SUBC_CONFIG_DIR: testConfigDir, NO_COLOR: '1' },
+    env: { ...process.env, PISETU_CONFIG_DIR: testConfigDir, NO_COLOR: '1' },
   });
   assert.equal(listed.status, 0);
   assert.match(listed.stdout, /work/);
@@ -90,7 +90,7 @@ test('config lists profiles by default and shows a named profile', async () => {
     [cli.pathname, '-p', 'work', 'config'],
     {
       encoding: 'utf-8',
-      env: { ...process.env, SUBC_CONFIG_DIR: testConfigDir, NO_COLOR: '1' },
+      env: { ...process.env, PISETU_CONFIG_DIR: testConfigDir, NO_COLOR: '1' },
     },
   );
   assert.equal(shown.status, 0);
@@ -111,7 +111,7 @@ test('profiles are created securely and preserve agent-specific settings', async
   assert.equal(created.values.API_KEY, 'shared-secret');
   assert.equal(created.values.MODEL, DEFAULTS.model);
   assert.equal(created.values.CLAUDE_CODE_SUBAGENT_MODEL, '');
-  assert.equal(created.values.GATEWAY_URL, 'https://api.subconscious.dev');
+  assert.equal(created.values.GATEWAY_URL, 'https://api.inference.paytm.com');
   assert.equal((await fs.stat(created.path)).mode & 0o777, 0o600);
 
   const updated = await profiles.updateProfile('work', {
@@ -140,14 +140,14 @@ test('profiles are created securely and preserve agent-specific settings', async
 
 test('subagent model can be saved independently or reset to follow the default', async () => {
   await profiles.configCommand(
-    ['--subagent-model', 'subconscious/deepseek-v4-flash-marathon'],
+    ['--subagent-model', 'pisetu/deepseek-v4-flash-marathon'],
     'subagents',
     { profileExplicit: true },
   );
   let profile = await profiles.loadProfile('subagents');
   assert.equal(
     profile.values.CLAUDE_CODE_SUBAGENT_MODEL,
-    'subconscious/deepseek-v4-flash-marathon',
+    'pisetu/deepseek-v4-flash-marathon',
   );
 
   await profiles.configCommand(['--subagent-model', 'UNSET'], 'subagents', {
@@ -192,7 +192,7 @@ test('the former default gateway migrates while custom gateways are preserved', 
   await fs.mkdir(profiles.PROFILES_DIR, { recursive: true });
   await fs.writeFile(
     profiles.profilePath('legacy-default'),
-    'GATEWAY_URL=https://api.subconscious.dev\nAPI_KEY=test\n',
+    'GATEWAY_URL=https://api.inference.paytm.com\nAPI_KEY=test\n',
     { mode: 0o600 },
   );
   await fs.writeFile(
@@ -203,7 +203,7 @@ test('the former default gateway migrates while custom gateways are preserved', 
 
   const migrated = await profiles.loadProfile('legacy-default');
   const custom = await profiles.loadProfile('custom-gateway');
-  assert.equal(migrated.values.GATEWAY_URL, 'https://api.subconscious.dev');
+  assert.equal(migrated.values.GATEWAY_URL, 'https://api.inference.paytm.com');
   assert.equal(custom.values.GATEWAY_URL, 'https://gateway.example');
   assert.equal((await fs.stat(migrated.path)).mode & 0o777, 0o600);
 });
@@ -232,9 +232,9 @@ test('undersized Copilot token defaults migrate while custom budgets are preserv
 test('profile parsing and validation reject unsafe names and invalid values', () => {
   assert.deepEqual(
     profiles.parseProfile(
-      'export API_KEY="a key"\nMODEL=subconscious/glm-5.2\n# ignored\n',
+      'export API_KEY="a key"\nMODEL=pisetu/glm-5.2\n# ignored\n',
     ),
-    { API_KEY: 'a key', MODEL: 'subconscious/glm-5.2' },
+    { API_KEY: 'a key', MODEL: 'pisetu/glm-5.2' },
   );
   assert.throws(
     () => profiles.validateProfileName('../escape'),
@@ -271,7 +271,7 @@ test('profile parsing and validation reject unsafe names and invalid values', ()
 
 test('extra profile keys survive known-field updates and appear in config show', async () => {
   const created = await profiles.ensureProfile('extras', 'secret-key-value');
-  const text = `${await fs.readFile(created.path, 'utf-8')}ANTHROPIC_DEFAULT_OPUS_MODEL=subconscious/custom-opus\n`;
+  const text = `${await fs.readFile(created.path, 'utf-8')}ANTHROPIC_DEFAULT_OPUS_MODEL=pisetu/custom-opus\n`;
   await fs.writeFile(created.path, text, { encoding: 'utf-8', mode: 0o600 });
 
   const updated = await profiles.updateProfile('extras', {
@@ -279,7 +279,7 @@ test('extra profile keys survive known-field updates and appear in config show',
   });
   assert.equal(
     updated.values.ANTHROPIC_DEFAULT_OPUS_MODEL,
-    'subconscious/custom-opus',
+    'pisetu/custom-opus',
   );
   assert.equal(updated.values.MODEL, DEFAULTS.model);
 
@@ -290,13 +290,13 @@ test('extra profile keys survive known-field updates and appear in config show',
     [cli.pathname, '-p', 'extras', 'config'],
     {
       encoding: 'utf-8',
-      env: { ...process.env, SUBC_CONFIG_DIR: testConfigDir, NO_COLOR: '1' },
+      env: { ...process.env, PISETU_CONFIG_DIR: testConfigDir, NO_COLOR: '1' },
     },
   );
   assert.equal(shown.status, 0);
   assert.match(
     shown.stdout,
-    /ANTHROPIC_DEFAULT_OPUS_MODEL=subconscious\/custom-opus/,
+    /ANTHROPIC_DEFAULT_OPUS_MODEL=pisetu\/custom-opus/,
   );
   assert.doesNotMatch(shown.stdout, /secret-key-value/);
 });
@@ -314,7 +314,7 @@ test('config show prints token budgets but still redacts secrets', async () => {
     [cli.pathname, '-p', 'budgets', 'config'],
     {
       encoding: 'utf-8',
-      env: { ...process.env, SUBC_CONFIG_DIR: testConfigDir, NO_COLOR: '1' },
+      env: { ...process.env, PISETU_CONFIG_DIR: testConfigDir, NO_COLOR: '1' },
     },
   );
   assert.equal(shown.status, 0);
@@ -352,7 +352,7 @@ test('config show redacts a secret pasted into a token budget setting', async ()
     [cli.pathname, '-p', 'pasted', 'config'],
     {
       encoding: 'utf-8',
-      env: { ...process.env, SUBC_CONFIG_DIR: testConfigDir, NO_COLOR: '1' },
+      env: { ...process.env, PISETU_CONFIG_DIR: testConfigDir, NO_COLOR: '1' },
     },
   );
   assert.equal(shown.status, 0);
@@ -364,7 +364,11 @@ test('config edit requires a terminal and rejects unknown editors', async () => 
   await profiles.ensureProfile('editme', 'edit-secret');
   const { spawnSync } = await import('node:child_process');
   const cli = new URL('../bin/cli.js', import.meta.url);
-  const env = { ...process.env, SUBC_CONFIG_DIR: testConfigDir, NO_COLOR: '1' };
+  const env = {
+    ...process.env,
+    PISETU_CONFIG_DIR: testConfigDir,
+    NO_COLOR: '1',
+  };
 
   const nonTty = spawnSync(
     process.execPath,
@@ -395,10 +399,14 @@ test('config edit requires a terminal and rejects unknown editors', async () => 
   assert.match(unknown.stderr, /Unknown editor 'emacs' \(use .*vim, nano\)/);
 });
 
-test('subc cursor reports that Cursor support ended and how to clean up', async () => {
+test('pisetu cursor reports that Cursor support ended and how to clean up', async () => {
   const { spawnSync } = await import('node:child_process');
   const cli = new URL('../bin/cli.js', import.meta.url);
-  const env = { ...process.env, SUBC_CONFIG_DIR: testConfigDir, NO_COLOR: '1' };
+  const env = {
+    ...process.env,
+    PISETU_CONFIG_DIR: testConfigDir,
+    NO_COLOR: '1',
+  };
   for (const args of [
     ['cursor'],
     ['cursor', 'uninstall'],
@@ -423,10 +431,7 @@ test('profile extras can remap Claude picker slots only to catalog models', () =
   delete process.env.ANTHROPIC_DEFAULT_OPUS_MODEL;
   try {
     const claude = agents.resolveAgent('claude');
-    const catalog = [
-      'subconscious/glm-5.3-marathon',
-      'subconscious/tim-qwen3.6-27b',
-    ];
+    const catalog = ['pisetu/glm-5.3-marathon', 'pisetu/tim-qwen3.6-27b'];
     const remapped = agents.runbookEnv(
       'sk-test',
       catalog[0],
@@ -450,7 +455,7 @@ test('profile extras can remap Claude picker slots only to catalog models', () =
       {
         name: 'picker',
         path: '/profiles/picker.env',
-        values: { ANTHROPIC_DEFAULT_OPUS_MODEL: 'subconscious/glm-5.2' },
+        values: { ANTHROPIC_DEFAULT_OPUS_MODEL: 'pisetu/glm-5.2' },
       },
       claude,
       catalog,
@@ -467,15 +472,12 @@ test('Claude picker slots stay inside the live catalog', async () => {
   const previousFable = process.env.ANTHROPIC_DEFAULT_FABLE_MODEL;
   const previousCustom = process.env.ANTHROPIC_CUSTOM_MODEL_OPTION;
   process.env.ANTHROPIC_DEFAULT_HAIKU_MODEL =
-    'subconscious/deepseek-v4-flash-marathon';
-  process.env.ANTHROPIC_DEFAULT_FABLE_MODEL = 'subconscious/glm-5.2';
-  process.env.ANTHROPIC_CUSTOM_MODEL_OPTION = 'subconscious/glm-5.2';
+    'pisetu/deepseek-v4-flash-marathon';
+  process.env.ANTHROPIC_DEFAULT_FABLE_MODEL = 'pisetu/glm-5.2';
+  process.env.ANTHROPIC_CUSTOM_MODEL_OPTION = 'pisetu/glm-5.2';
   try {
     const claude = agents.resolveAgent('claude');
-    const catalog = [
-      'subconscious/glm-5.3-marathon',
-      'subconscious/tim-qwen3.6-27b',
-    ];
+    const catalog = ['pisetu/glm-5.3-marathon', 'pisetu/tim-qwen3.6-27b'];
     const env = agents.runbookEnv(
       'sk-test',
       catalog[0],
@@ -490,7 +492,7 @@ test('Claude picker slots stay inside the live catalog', async () => {
     assert.equal(env.ANTHROPIC_DEFAULT_HAIKU_MODEL, catalog[1]);
     assert.equal(env.ANTHROPIC_DEFAULT_FABLE_MODEL, catalog[1]);
     assert.equal(env.ANTHROPIC_CUSTOM_MODEL_OPTION, undefined);
-    assert.equal(env.SUBCONSCIOUS_MODELS, catalog.join('\n'));
+    assert.equal(env.PISETU_MODELS, catalog.join('\n'));
     assert.equal(env.ANTHROPIC_DEFAULT_HAIKU_MODEL_NAME, catalog[1]);
     assert.equal(env.ANTHROPIC_DEFAULT_FABLE_MODEL_NAME, catalog[1]);
     assert.equal(env.ANTHROPIC_CUSTOM_MODEL_OPTION_NAME, undefined);
@@ -501,7 +503,7 @@ test('Claude picker slots stay inside the live catalog', async () => {
         .CLAUDE_CODE_ENABLE_GATEWAY_MODEL_DISCOVERY,
       '0',
     );
-    const settings = JSON.parse(env.SUBC_CLAUDE_SETTINGS);
+    const settings = JSON.parse(env.PISETU_CLAUDE_SETTINGS);
     assert.deepEqual(settings.availableModels, catalog);
     assert.equal(settings.modelPicker.replaceBuiltInOptions, true);
     assert.deepEqual(
@@ -524,11 +526,11 @@ test('Claude picker slots stay inside the live catalog', async () => {
 test('live models flow into runbooks and all five Claude picker slots', () => {
   const claude = agents.resolveAgent('claude');
   const liveModels = [
-    'subconscious/new-default',
-    'subconscious/new-fast',
-    'subconscious/new-small',
-    'subconscious/new-extra',
-    'subconscious/new-fifth',
+    'pisetu/new-default',
+    'pisetu/new-fast',
+    'pisetu/new-small',
+    'pisetu/new-extra',
+    'pisetu/new-fifth',
   ];
   const env = agents.runbookEnv(
     'sk-test',
@@ -539,7 +541,7 @@ test('live models flow into runbooks and all five Claude picker slots', () => {
     liveModels,
   );
 
-  assert.equal(env.SUBCONSCIOUS_MODELS, liveModels.join('\n'));
+  assert.equal(env.PISETU_MODELS, liveModels.join('\n'));
   assert.equal(env.ANTHROPIC_DEFAULT_OPUS_MODEL, liveModels[0]);
   assert.equal(env.ANTHROPIC_DEFAULT_SONNET_MODEL, liveModels[1]);
   assert.equal(env.ANTHROPIC_DEFAULT_HAIKU_MODEL, liveModels[2]);
@@ -549,9 +551,9 @@ test('live models flow into runbooks and all five Claude picker slots', () => {
   assert.equal(env.ANTHROPIC_CUSTOM_MODEL_OPTION_NAME, liveModels[4]);
   assert.equal(
     env.ANTHROPIC_CUSTOM_MODEL_OPTION_DESCRIPTION,
-    `Subconscious model ${liveModels[4]}`,
+    `Pi Setu model ${liveModels[4]}`,
   );
-  const settings = JSON.parse(env.SUBC_CLAUDE_SETTINGS);
+  const settings = JSON.parse(env.PISETU_CLAUDE_SETTINGS);
   assert.deepEqual(settings.availableModels, liveModels);
   assert.equal(settings.modelPicker.replaceBuiltInOptions, true);
 });
@@ -561,17 +563,17 @@ test('UNSET and legacy aliases clear model settings', () => {
   assert.equal(profiles.isUnsetSetting('unset'), true);
   assert.equal(profiles.isUnsetSetting('follow-default'), true);
   assert.equal(profiles.isUnsetSetting('follow-gateway'), true);
-  assert.equal(profiles.isUnsetSetting('subconscious/glm-5.2'), false);
+  assert.equal(profiles.isUnsetSetting('pisetu/glm-5.2'), false);
   assert.equal(profiles.resolvedModelSetting('UNSET'), '');
   assert.equal(
-    profiles.resolvedModelSetting('subconscious/glm-5.2'),
-    'subconscious/glm-5.2',
+    profiles.resolvedModelSetting('pisetu/glm-5.2'),
+    'pisetu/glm-5.2',
   );
 });
 
 test('a blank profile model follows the first live catalog entry', () => {
-  const previous = process.env.SUBCONSCIOUS_MODEL;
-  delete process.env.SUBCONSCIOUS_MODEL;
+  const previous = process.env.PISETU_MODEL;
+  delete process.env.PISETU_MODEL;
 
   try {
     const extracted = agents.extractModel([], {
@@ -585,26 +587,26 @@ test('a blank profile model follows the first live catalog entry', () => {
       agents.extractModel(['--model', 'UNSET'], {
         name: 'blank',
         path: '/profiles/blank.env',
-        values: { MODEL: 'subconscious/glm-5.2' },
+        values: { MODEL: 'pisetu/glm-5.2' },
       }),
       { model: '', modelSource: 'catalog', rest: [] },
     );
 
     const catalog = {
       source: 'catalog',
-      models: ['subconscious/glm-5.3-marathon', 'subconscious/glm-5.2'],
+      models: ['pisetu/glm-5.3-marathon', 'pisetu/glm-5.2'],
     };
     assert.equal(
       agents.selectLaunchModel('', 'catalog', catalog),
-      'subconscious/glm-5.3-marathon',
+      'pisetu/glm-5.3-marathon',
     );
     assert.equal(
-      agents.selectLaunchModel('subconscious/glm-5.2', 'profile', catalog),
-      'subconscious/glm-5.2',
+      agents.selectLaunchModel('pisetu/glm-5.2', 'profile', catalog),
+      'pisetu/glm-5.2',
     );
   } finally {
-    if (previous === undefined) delete process.env.SUBCONSCIOUS_MODEL;
-    else process.env.SUBCONSCIOUS_MODEL = previous;
+    if (previous === undefined) delete process.env.PISETU_MODEL;
+    else process.env.PISETU_MODEL = previous;
   }
 });
 
@@ -612,29 +614,29 @@ test('a removed saved default yields to the first live model but explicit overri
   for (const source of ['catalog', 'public']) {
     const catalog = {
       source,
-      models: ['subconscious/live', 'subconscious/other'],
+      models: ['pisetu/live', 'pisetu/other'],
     };
 
     assert.equal(
-      agents.selectLaunchModel('subconscious/removed', 'profile', catalog),
-      'subconscious/live',
+      agents.selectLaunchModel('pisetu/removed', 'profile', catalog),
+      'pisetu/live',
     );
     assert.equal(
-      agents.selectLaunchModel('subconscious/removed', 'command', catalog),
-      'subconscious/removed',
+      agents.selectLaunchModel('pisetu/removed', 'command', catalog),
+      'pisetu/removed',
     );
     assert.equal(
-      agents.selectLaunchModel('subconscious/other', 'profile', catalog),
-      'subconscious/other',
+      agents.selectLaunchModel('pisetu/other', 'profile', catalog),
+      'pisetu/other',
     );
   }
 
   assert.equal(
-    agents.selectLaunchModel('subconscious/removed', 'profile', {
+    agents.selectLaunchModel('pisetu/removed', 'profile', {
       source: 'packaged',
-      models: ['subconscious/live'],
+      models: ['pisetu/live'],
     }),
-    'subconscious/removed',
+    'pisetu/removed',
   );
 });
 
@@ -642,7 +644,7 @@ test('a fresh configuration defaults to DeepSeek V4.1 Flash 1214 Marathon', asyn
   const { spawnSync } = await import('node:child_process');
   const cli = new URL('../bin/cli.js', import.meta.url);
   const freshDir = await fs.mkdtemp(
-    path.join(os.tmpdir(), 'subc-default-model-'),
+    path.join(os.tmpdir(), 'pisetu-default-model-'),
   );
   try {
     const created = spawnSync(
@@ -652,9 +654,9 @@ test('a fresh configuration defaults to DeepSeek V4.1 Flash 1214 Marathon', asyn
         encoding: 'utf-8',
         env: {
           ...process.env,
-          SUBC_CONFIG_DIR: freshDir,
+          PISETU_CONFIG_DIR: freshDir,
           NO_COLOR: '1',
-          SUBC_DISABLE_UPDATE_CHECK: '1',
+          PISETU_DISABLE_UPDATE_CHECK: '1',
         },
       },
     );
@@ -663,14 +665,8 @@ test('a fresh configuration defaults to DeepSeek V4.1 Flash 1214 Marathon', asyn
       path.join(freshDir, 'profiles', 'fresh-default.env'),
       'utf-8',
     );
-    assert.match(
-      text,
-      /^MODEL=subconscious\/deepseek-v4\.1-flash-1214-marathon$/m,
-    );
-    assert.equal(
-      DEFAULTS.model,
-      'subconscious/deepseek-v4.1-flash-1214-marathon',
-    );
+    assert.match(text, /^MODEL=pisetu\/deepseek-v4\.1-flash-1214-marathon$/m);
+    assert.equal(DEFAULTS.model, 'pisetu/deepseek-v4.1-flash-1214-marathon');
   } finally {
     await fs.rm(freshDir, { recursive: true, force: true });
   }
@@ -678,12 +674,12 @@ test('a fresh configuration defaults to DeepSeek V4.1 Flash 1214 Marathon', asyn
 
 test('the packaged list leads with the new default and keeps every model selectable', () => {
   const packaged = profiles.SUPPORTED_MODELS;
-  assert.equal(packaged[0], 'subconscious/deepseek-v4.1-flash-1214-marathon');
+  assert.equal(packaged[0], 'pisetu/deepseek-v4.1-flash-1214-marathon');
   for (const model of [
-    'subconscious/deepseek-v4.1-flash-1017',
-    'subconscious/glm-5.3-marathon',
-    'subconscious/deepseek-v4-flash-marathon',
-    'subconscious/deepseek-v4.1-flash-marathon',
+    'pisetu/deepseek-v4.1-flash-1017',
+    'pisetu/glm-5.3-marathon',
+    'pisetu/deepseek-v4-flash-marathon',
+    'pisetu/deepseek-v4.1-flash-marathon',
   ]) {
     assert.ok(packaged.includes(model), `${model} must stay selectable`);
   }
@@ -691,9 +687,9 @@ test('the packaged list leads with the new default and keeps every model selecta
 
 test('agent-specific credentials work without a shared profile key', async () => {
   const previousSpecific = process.env.CODEX_API_KEY;
-  const previousShared = process.env.SUBCONSCIOUS_API_KEY;
+  const previousShared = process.env.PISETU_API_KEY;
   delete process.env.CODEX_API_KEY;
-  delete process.env.SUBCONSCIOUS_API_KEY;
+  delete process.env.PISETU_API_KEY;
 
   try {
     const profile = {
@@ -711,7 +707,7 @@ test('agent-specific credentials work without a shared profile key', async () =>
       source: profile.path,
     });
 
-    process.env.SUBCONSCIOUS_API_KEY = 'shared-env-key';
+    process.env.PISETU_API_KEY = 'shared-env-key';
     assert.equal(
       (await agents.getAgentApiKey(profile, codex)).key,
       'shared-env-key',
@@ -725,8 +721,8 @@ test('agent-specific credentials work without a shared profile key', async () =>
   } finally {
     if (previousSpecific === undefined) delete process.env.CODEX_API_KEY;
     else process.env.CODEX_API_KEY = previousSpecific;
-    if (previousShared === undefined) delete process.env.SUBCONSCIOUS_API_KEY;
-    else process.env.SUBCONSCIOUS_API_KEY = previousShared;
+    if (previousShared === undefined) delete process.env.PISETU_API_KEY;
+    else process.env.PISETU_API_KEY = previousShared;
   }
 });
 

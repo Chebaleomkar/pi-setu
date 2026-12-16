@@ -3,7 +3,7 @@
   "command": "codex",
   "aliases": [],
   "name": "Codex CLI",
-  "description": "Run Codex on your hosted Subconscious model with a temporary provider catalog.",
+  "description": "Run Codex on your hosted Pi Setu model with a temporary provider catalog.",
   "protocol": "openai",
   "homepage": "https://developers.openai.com/codex",
   "install": {
@@ -19,7 +19,7 @@
     "channel": "latest (unpinned)",
     "minimum_version": "0.143.0",
     "verified": true,
-    "note": "Below minimum_version Codex ignores multi_agent_version and runs without subagents. subc warns and does not block."
+    "note": "Below minimum_version Codex ignores multi_agent_version and runs without subagents. pisetu warns and does not block."
   },
   "runbook": {
     "mode": "launch",
@@ -28,13 +28,13 @@
     "setup_actions": ["install", "status", "uninstall"]
   },
   "help": {
-    "usage": "subc [-p NAME] codex [help|install|status|uninstall] [Codex arguments...]",
-    "behavior": "Launches Codex with a temporary Subconscious provider catalog and writes nothing persistent. install and uninstall remove the compaction hooks that older subc versions merged into ~/.codex/hooks.json and keep your own hooks. The gateway key is kept out of Codex shell snapshots; delete old files in ~/.codex/shell_snapshots if earlier launches wrote them.",
+    "usage": "pisetu [-p NAME] codex [help|install|status|uninstall] [Codex arguments...]",
+    "behavior": "Launches Codex with a temporary Pi Setu provider catalog and writes nothing persistent. install and uninstall remove the compaction hooks that older pisetu versions merged into ~/.codex/hooks.json and keep your own hooks. The gateway key is kept out of Codex shell snapshots; delete old files in ~/.codex/shell_snapshots if earlier launches wrote them.",
     "options": [
       ["help", "Show this help"],
-      ["install", "Remove hooks that older subc versions installed"],
-      ["status", "Show whether old Subconscious hooks remain"],
-      ["uninstall", "Remove hooks that older subc versions installed"],
+      ["install", "Remove hooks that older pisetu versions installed"],
+      ["status", "Show whether old Pi Setu hooks remain"],
+      ["uninstall", "Remove hooks that older pisetu versions installed"],
       ["--model MODEL", "Override the profile model for this launch"]
     ],
     "args": ["-- ARGS...", "Pass remaining arguments to Codex"]
@@ -48,7 +48,7 @@
       "command": "jq",
       "needed_for": "legacy hook cleanup",
       "required": false,
-      "note": "Only needed to strip hooks an older subc merged into ~/.codex/hooks.json. Without jq that file is left unchanged with a warning."
+      "note": "Only needed to strip hooks an older pisetu merged into ~/.codex/hooks.json. Without jq that file is left unchanged with a warning."
     }
   ],
   "launch": {
@@ -67,7 +67,7 @@
     "handoff": ["{prompt}"],
     "config_flag": "-c",
     "persistent_setup": true,
-    "note": "Each launch removes compaction hooks that older subc versions merged into ~/.codex/hooks.json, and writes nothing when none are left. The root -c overrides also apply to codex exec."
+    "note": "Each launch removes compaction hooks that older pisetu versions merged into ~/.codex/hooks.json, and writes nothing when none are left. The root -c overrides also apply to codex exec."
   },
   "inputs": [
     {
@@ -179,32 +179,32 @@
   ],
   "env": [
     {
-      "name": "SUBCONSCIOUS_API_KEY",
+      "name": "PISETU_API_KEY",
       "value": "{apiKey}",
-      "description": "Credential Codex reads through model_providers.subconscious.env_key."
+      "description": "Credential Codex reads through model_providers.pisetu.env_key."
     },
     {
-      "name": "SUBCONSCIOUS_GATEWAY_URL",
+      "name": "PISETU_GATEWAY_URL",
       "value": "{baseUrl}",
-      "description": "Gateway origin. No subc-installed file reads it; it matches the launch env of the other agents."
+      "description": "Gateway origin. No pisetu-installed file reads it; it matches the launch env of the other agents."
     },
     {
       "name": "CODEX_API_KEY",
       "value": "",
       "optional": true,
-      "description": "Never exported: the resolved credential already went into SUBCONSCIOUS_API_KEY above, and Codex persists every exported variable of its environment into its shell snapshots (openai/codex#30971)."
+      "description": "Never exported: the resolved credential already went into PISETU_API_KEY above, and Codex persists every exported variable of its environment into its shell snapshots (openai/codex#30971)."
     },
     {
-      "name": "SUBC_API_KEY",
+      "name": "PI_SETU_API_KEY",
       "value": "",
       "optional": true,
-      "description": "Never exported, for the same reason: the caller's environment often carries the gateway key under this name too, and Codex reads only SUBCONSCIOUS_API_KEY."
+      "description": "Never exported, for the same reason: the caller's environment often carries the gateway key under this name too, and Codex reads only PISETU_API_KEY."
     },
     {
       "name": "API_KEY",
       "value": "",
       "optional": true,
-      "description": "Never exported, for the same reason: Codex needs only SUBCONSCIOUS_API_KEY. Keep this entry last; the {apiKey} entries above read the key first."
+      "description": "Never exported, for the same reason: Codex needs only PISETU_API_KEY. Keep this entry last; the {apiKey} entries above read the key first."
     }
   ],
   "config": [
@@ -218,7 +218,7 @@
     {
       "kind": "cli-config",
       "name": "model_provider",
-      "value": "subconscious",
+      "value": "pisetu",
       "lifetime": "launch",
       "description": "Selects the provider below."
     },
@@ -246,10 +246,10 @@
     {
       "kind": "cli-config",
       "name": "shell_environment_policy.exclude",
-      "value": "[\"SUBCONSCIOUS_API_KEY\",\"CODEX_API_KEY\",\"API_KEY\",\"SUBC_API_KEY\"${SUBC_CODEX_USER_EXCLUDES}]",
+      "value": "[\"PISETU_API_KEY\",\"CODEX_API_KEY\",\"API_KEY\",\"PI_SETU_API_KEY\"${PISETU_CODEX_USER_EXCLUDES}]",
       "lifetime": "launch",
       "description": "Keeps the gateway key out of Codex shell snapshots; see openai/codex#30971.",
-      "note": "Codex writes every exported variable of its environment into ~/.codex/shell_snapshots/*.sh, mode 644, and a killed session leaves the file behind. It applies the exclude list to snapshots only since 0.158.0 (openai/codex#48099); on older versions run.sh passes features.shell_snapshot=false instead. A -c exclude list replaces every exclude list the user configured — the user-level config.toml, its profile config files (<name>.config.toml, full configs Codex loads for the selected profile), and the project-scoped .codex/config.toml layers a trusted project adds (Codex keeps exactly one) — so the launcher unions all of their names in through ${SUBC_CODEX_USER_EXCLUDES}. When one of those policies exists but cannot be read with certainty (SUBC_CODEX_SNAPSHOT_OFF) the runbook drops this override to leave every config alone and turns snapshots off instead. A user -c override of this key or of features.shell_snapshot in the passthrough args would land after it and win, so the launch rewrites those words: their exclude names merge into this list in the same still-last word, and anything that cannot be merged turns snapshots off."
+      "note": "Codex writes every exported variable of its environment into ~/.codex/shell_snapshots/*.sh, mode 644, and a killed session leaves the file behind. It applies the exclude list to snapshots only since 0.158.0 (openai/codex#48099); on older versions run.sh passes features.shell_snapshot=false instead. A -c exclude list replaces every exclude list the user configured — the user-level config.toml, its profile config files (<name>.config.toml, full configs Codex loads for the selected profile), and the project-scoped .codex/config.toml layers a trusted project adds (Codex keeps exactly one) — so the launcher unions all of their names in through ${PISETU_CODEX_USER_EXCLUDES}. When one of those policies exists but cannot be read with certainty (PISETU_CODEX_SNAPSHOT_OFF) the runbook drops this override to leave every config alone and turns snapshots off instead. A user -c override of this key or of features.shell_snapshot in the passthrough args would land after it and win, so the launch rewrites those words: their exclude names merge into this list in the same still-last word, and anything that cannot be merged turns snapshots off."
     },
     {
       "kind": "cli-config",
@@ -332,35 +332,35 @@
     },
     {
       "kind": "cli-config",
-      "name": "model_providers.subconscious.name",
-      "value": "Subconscious",
+      "name": "model_providers.pisetu.name",
+      "value": "Pi Setu",
       "lifetime": "launch",
       "description": "Provider display name."
     },
     {
       "kind": "cli-config",
-      "name": "model_providers.subconscious.base_url",
+      "name": "model_providers.pisetu.base_url",
       "value": "{baseUrlV1}",
       "lifetime": "launch",
       "description": "Gateway endpoint; no relay."
     },
     {
       "kind": "cli-config",
-      "name": "model_providers.subconscious.wire_api",
+      "name": "model_providers.pisetu.wire_api",
       "value": "responses",
       "lifetime": "launch",
       "description": "Uses the Responses API."
     },
     {
       "kind": "cli-config",
-      "name": "model_providers.subconscious.env_key",
-      "value": "SUBCONSCIOUS_API_KEY",
+      "name": "model_providers.pisetu.env_key",
+      "value": "PISETU_API_KEY",
       "lifetime": "launch",
       "description": "Env var holding the credential."
     },
     {
       "kind": "cli-config",
-      "name": "model_providers.subconscious.stream_idle_timeout_ms",
+      "name": "model_providers.pisetu.stream_idle_timeout_ms",
       "value": "${CODEX_STREAM_IDLE_TIMEOUT_MS}",
       "lifetime": "launch",
       "description": "Silent-stream timeout."
@@ -382,7 +382,7 @@
     "compaction": {
       "default": "on",
       "on": {
-        "set_by_subc": true,
+        "set_by_pisetu": true,
         "kind": "model-catalog-field",
         "name": "auto_compact_token_limit",
         "value": "${CODEX_AUTO_COMPACT_TOKEN_LIMIT}",
@@ -391,7 +391,7 @@
         "config": "{tmp}/codex-model-catalog.XXXXXX.json"
       },
       "off": {
-        "set_by_subc": false,
+        "set_by_pisetu": false,
         "kind": null,
         "name": null,
         "value": null,
@@ -399,21 +399,21 @@
         "note": "The runbook has no off switch. Setting a threshold above context_window may work, but that is not confirmed."
       },
       "threshold": {
-        "set_by_subc": true,
+        "set_by_pisetu": true,
         "kind": "model-catalog-field",
         "name": "auto_compact_token_limit",
         "value": "${CODEX_AUTO_COMPACT_TOKEN_LIMIT}",
         "verified": true,
-        "note": "Written per model into model_catalog_json. subc does not use the model_auto_compact_token_limit config key.",
+        "note": "Written per model into model_catalog_json. pisetu does not use the model_auto_compact_token_limit config key.",
         "semantics": "trigger",
         "config": "{tmp}/codex-model-catalog.XXXXXX.json"
       }
     },
     "mcp": {
-      "configured_by_subc": false,
+      "configured_by_pisetu": false,
       "transports": null,
       "verified": false,
-      "note": "subc adds no MCP servers. User MCP config in ~/.codex/config.toml is left alone."
+      "note": "pisetu adds no MCP servers. User MCP config in ~/.codex/config.toml is left alone."
     },
     "headers": [],
     "hooks": []

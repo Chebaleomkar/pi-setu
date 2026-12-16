@@ -15,9 +15,9 @@ const claude = agentById('claude-code');
 const base = {
   GATEWAY_URL: 'https://gateway.example',
   API_KEY: 'sk-shared',
-  MODEL: 'subconscious/glm-5.3-marathon',
-  SUBCONSCIOUS_MODELS: 'subconscious/glm-5.3-marathon',
-  SUBC_CLAUDE_SETTINGS: '{"availableModels":[]}',
+  MODEL: 'pisetu/glm-5.3-marathon',
+  PISETU_MODELS: 'pisetu/glm-5.3-marathon',
+  PISETU_CLAUDE_SETTINGS: '{"availableModels":[]}',
 };
 
 test('flags take a value, an = value, or set a fixed value, until --', () => {
@@ -205,26 +205,26 @@ test('every headless agent runs exactly this argv and stdin', () => {
   const model = base.MODEL;
   const codexConfig = [
     `model=${model}`,
-    'model_provider=subconscious',
+    'model_provider=pisetu',
     'model_catalog_json={tempFile}',
     'model_reasoning_effort=max',
     'web_search=disabled',
-    'shell_environment_policy.exclude=["SUBCONSCIOUS_API_KEY","CODEX_API_KEY","API_KEY","SUBC_API_KEY"]',
+    'shell_environment_policy.exclude=["PISETU_API_KEY","CODEX_API_KEY","API_KEY","PI_SETU_API_KEY"]',
     'features.apps=false',
     'features.plugins=false',
     'apps._default.enabled=false',
     'agents.max_concurrent_threads_per_session=4',
     'agents.interrupt_message=true',
     'agents.default_subagent_reasoning_effort=low',
-    'model_providers.subconscious.name=Subconscious',
-    'model_providers.subconscious.base_url=https://gateway.example/v1',
-    'model_providers.subconscious.wire_api=responses',
-    'model_providers.subconscious.env_key=SUBCONSCIOUS_API_KEY',
-    'model_providers.subconscious.stream_idle_timeout_ms=900000',
+    'model_providers.pisetu.name=Pi Setu',
+    'model_providers.pisetu.base_url=https://gateway.example/v1',
+    'model_providers.pisetu.wire_api=responses',
+    'model_providers.pisetu.env_key=PISETU_API_KEY',
+    'model_providers.pisetu.stream_idle_timeout_ms=900000',
   ].flatMap((pair) => ['-c', pair]);
   const expected = {
     'claude-code': {
-      argv: ['claude', '--settings', base.SUBC_CLAUDE_SETTINGS, '--x', '-p'],
+      argv: ['claude', '--settings', base.PISETU_CLAUDE_SETTINGS, '--x', '-p'],
       stdin: 'pipe',
     },
     codex: {
@@ -244,15 +244,7 @@ test('every headless agent runs exactly this argv and stdin', () => {
       stdin: 'pipe',
     },
     pi: {
-      argv: [
-        'pi',
-        '--provider',
-        'subconscious',
-        '--model',
-        model,
-        '--print',
-        '--x',
-      ],
+      argv: ['pi', '--provider', 'pisetu', '--model', model, '--print', '--x'],
       stdin: 'pipe',
     },
     'deepseek-harness': {
@@ -278,7 +270,7 @@ test('interactive launches run exactly this argv', () => {
   assert.deepEqual(run('claude-code', ['--continue']), [
     'claude',
     '--settings',
-    base.SUBC_CLAUDE_SETTINGS,
+    base.PISETU_CLAUDE_SETTINGS,
     '--continue',
   ]);
   assert.deepEqual(run('opencode', ['--', '--continue']), [
@@ -295,6 +287,6 @@ test('interactive launches run exactly this argv', () => {
   ]);
   assert.equal(
     run('codex').at(-1),
-    'model_providers.subconscious.stream_idle_timeout_ms=900000',
+    'model_providers.pisetu.stream_idle_timeout_ms=900000',
   );
 });

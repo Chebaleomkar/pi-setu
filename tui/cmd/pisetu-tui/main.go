@@ -205,7 +205,7 @@ func newModel(state inputState) model {
 		})
 	}
 	items = append(items,
-		menuItem{Section: "Account & configuration", Name: "Sign in", Command: "login", Action: "Authenticate", Description: "Open a one-time login link and save this profile's Subconscious API key.", Kind: itemCommand},
+		menuItem{Section: "Account & configuration", Name: "Sign in", Command: "login", Action: "Authenticate", Description: "Open a one-time login link and save this profile's Pi Setu API key.", Kind: itemCommand},
 		menuItem{Section: "Account & configuration", Name: "Set API key", Command: "update-key", Action: "Configure", Description: "Paste an API key from the platform dashboard and save it to this profile.", Kind: itemSetApiKey},
 		menuItem{Section: "Account & configuration", Name: "Usage", Command: "usage", Action: "Inspect", Description: "Show billing mode, daily allowance, credits, and per-model token usage.", Kind: itemCommand},
 		menuItem{Section: "Account & configuration", Name: "Available models", Command: "models", Action: "Inspect", Description: "Fetch and display the live model catalog from the selected gateway.", Kind: itemCommand},
@@ -213,10 +213,10 @@ func newModel(state inputState) model {
 		menuItem{Section: "Account & configuration", Name: "Set subagent model", Command: "config", Action: "Configure", Description: "Choose the model Claude Code uses for subagents, or UNSET to follow the default model.", Kind: itemSetSubagentModel},
 		menuItem{Section: "Account & configuration", Name: "Create profile", Command: "config", Action: "Create", Description: "Create an isolated profile with its own gateway, model, and agent settings.", Kind: itemCreateProfile},
 		menuItem{Section: "Account & configuration", Name: "Profile settings", Command: "config", Action: "Configure", Description: "View the selected profile, gateway URL, model, and agent settings.", Kind: itemCommand},
-		menuItem{Section: "Account & configuration", Name: "Upgrade CLI", Command: "upgrade", Action: "Update", Description: "Check npm and install the latest published Subconscious CLI.", Kind: itemCommand},
+		menuItem{Section: "Account & configuration", Name: "Upgrade CLI", Command: "upgrade", Action: "Update", Description: "Check npm and install the latest published Pi Setu CLI.", Kind: itemCommand},
 		menuItem{Section: "Account & configuration", Name: "Update base URL", Command: "update-url", Action: "Configure", Description: "Validate and save a new gateway base URL without leaving the TUI.", Kind: itemUpdateBaseURL},
 		menuItem{Section: "Account & configuration", Name: "Update platform URL", Command: "update-platform-url", Action: "Configure", Description: "Validate and save the platform URL used for login, whoami, and usage.", Kind: itemUpdatePlatformURL},
-		menuItem{Section: "Account & configuration", Name: "Give feedback", Command: "feedback", Action: "Send", Description: "Send a message to the Subconscious support team. Your CLI version and environment are included.", Kind: itemCommand},
+		menuItem{Section: "Account & configuration", Name: "Give feedback", Command: "feedback", Action: "Send", Description: "Send a message to the Pi Setu support team. Your CLI version and environment are included.", Kind: itemCommand},
 	)
 
 	profileCursor := indexProfile(state.Profiles, state.ActiveProfile)
@@ -920,7 +920,7 @@ func (m model) View() tea.View {
 
 	view := tea.NewView(content)
 	view.AltScreen = true
-	view.WindowTitle = "Subconscious CLI"
+	view.WindowTitle = "Pi Setu CLI"
 	return view
 }
 
@@ -943,13 +943,13 @@ func (m model) renderMain(width int) string {
 	}
 
 	footer := lipgloss.NewStyle().Foreground(lipgloss.Color(mutedColor)).Render(
-		"↑/↓ navigate   enter select   p switch profile   subc --help   q quit",
+		"↑/↓ navigate   enter select   p switch profile   pisetu --help   q quit",
 	)
 	if status := m.loadingFooter(); status != "" {
 		footer = status + "\n" + footer
 	}
 	if m.state.UpdateAvailable {
-		footer = lipgloss.NewStyle().Foreground(lipgloss.Color(brandOrange)).Render("CLI update available. Run subc upgrade.") + "\n" + footer
+		footer = lipgloss.NewStyle().Foreground(lipgloss.Color(brandOrange)).Render("CLI update available. Run pisetu upgrade.") + "\n" + footer
 	}
 	if m.notice != "" {
 		footer = lipgloss.NewStyle().Foreground(lipgloss.Color(brandOrange)).Render("✓ "+m.notice) + "\n" + footer
@@ -974,7 +974,7 @@ func (m model) loadingFooter() string {
 func (m model) renderHeader(width int) string {
 	orange := lipgloss.NewStyle().Foreground(lipgloss.Color(brandOrange))
 	if width < 66 || m.height < 20 {
-		title := orange.Bold(true).Render("✻  Subconscious")
+		title := orange.Bold(true).Render("✻  Pi Setu")
 		version := lipgloss.NewStyle().Foreground(lipgloss.Color(mutedColor)).Render("CLI v" + m.state.Version)
 		return title + "  " + version
 	}
@@ -985,7 +985,7 @@ func (m model) renderHeader(width int) string {
 	if !profile.Authenticated {
 		auth = lipgloss.NewStyle().Foreground(lipgloss.Color(mutedColor)).Render("○ sign in required")
 	}
-	title := orange.Bold(true).Render("Subconscious CLI")
+	title := orange.Bold(true).Render("Pi Setu CLI")
 	if m.state.Version != "" {
 		title += "  " + lipgloss.NewStyle().Foreground(lipgloss.Color(mutedColor)).Render("v"+m.state.Version)
 	}
@@ -1065,7 +1065,7 @@ func (m model) renderDetail(width int) string {
 	action := lipgloss.NewStyle().Foreground(lipgloss.Color(brandOrange)).Render(item.Action)
 	description := lipgloss.NewStyle().Foreground(lipgloss.Color(mutedColor)).Render(wrapText(item.Description, max(24, width-4)))
 	command := strings.Join(actionArgs(item, m.state.ActiveProfile, m.state.SelectedModel, m.state.SubagentModel), " ")
-	preview := lipgloss.NewStyle().Foreground(lipgloss.Color(brandDim)).Render("$ subc " + command)
+	preview := lipgloss.NewStyle().Foreground(lipgloss.Color(brandDim)).Render("$ pisetu " + command)
 
 	lines := []string{title + "  " + action, "", description, "", preview}
 	if item.Kind == itemAgent && item.Launch {
@@ -1348,7 +1348,7 @@ func (m model) renderProfileInput() string {
 func (m model) renderSetApiKeyDetail(width int) string {
 	title := lipgloss.NewStyle().Foreground(lipgloss.Color(textColor)).Bold(true).Render("Set API key")
 	action := lipgloss.NewStyle().Foreground(lipgloss.Color(brandOrange)).Render("Configure")
-	description := lipgloss.NewStyle().Foreground(lipgloss.Color(mutedColor)).Render(wrapText("Paste a key from the platform API keys page. The key is saved with subc update-key and is not shown in this preview.", max(24, width-4)))
+	description := lipgloss.NewStyle().Foreground(lipgloss.Color(mutedColor)).Render(wrapText("Paste a key from the platform API keys page. The key is saved with pisetu update-key and is not shown in this preview.", max(24, width-4)))
 	return lipgloss.NewStyle().
 		Border(lipgloss.NormalBorder(), false, false, false, true).
 		BorderForeground(lipgloss.Color(faintColor)).
@@ -1393,7 +1393,7 @@ func (m model) renderGatewayURLInput() string {
 	copy := lipgloss.NewStyle().Foreground(lipgloss.Color(mutedColor)).Render(
 		wrapText("Save the gateway URL directly to profile "+m.state.ActiveProfile+".", width-8),
 	)
-	value := renderEditableValue(m.urlInput, m.urlCursor, width-14, "https://api.subconscious.dev")
+	value := renderEditableValue(m.urlInput, m.urlCursor, width-14, "https://api.inference.paytm.com")
 	field := lipgloss.NewStyle().
 		Foreground(lipgloss.Color(textColor)).
 		Border(lipgloss.NormalBorder(), false, false, true, false).
@@ -1420,7 +1420,7 @@ func (m model) renderPlatformURLInput() string {
 	copy := lipgloss.NewStyle().Foreground(lipgloss.Color(mutedColor)).Render(
 		wrapText("Save the platform URL directly to profile "+m.state.ActiveProfile+".", width-8),
 	)
-	value := renderEditableValue(m.urlInput, m.urlCursor, width-14, "https://platform.subconscious.dev")
+	value := renderEditableValue(m.urlInput, m.urlCursor, width-14, "https://console.inference.paytm.com")
 	field := lipgloss.NewStyle().
 		Foreground(lipgloss.Color(textColor)).
 		Border(lipgloss.NormalBorder(), false, false, true, false).
@@ -1713,7 +1713,7 @@ func run() error {
 
 func main() {
 	if err := run(); err != nil {
-		fmt.Fprintln(os.Stderr, "subc tui:", err)
+		fmt.Fprintln(os.Stderr, "pisetu tui:", err)
 		os.Exit(1)
 	}
 }

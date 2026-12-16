@@ -202,7 +202,7 @@ export function installCommands(agent) {
 
 /**
  * The install command and official install page to show when the agent's
- * binary is missing. subc prints these and never runs them. Windows never
+ * binary is missing. pisetu prints these and never runs them. Windows never
  * borrows the Linux command.
  */
 export function installAdvice(agent, platform = process.platform) {

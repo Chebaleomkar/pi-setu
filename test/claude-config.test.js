@@ -25,7 +25,7 @@ function claudeConfigFolder(home) {
 }
 
 test('claudeSourceDir is ~/.claude unless the user set a Claude config folder', () => {
-  const home = tempHome('subc-claude-source-');
+  const home = tempHome('pisetu-claude-source-');
   assert.equal(claudeSourceDir({ env: {}, home }), path.join(home, '.claude'));
   assert.equal(
     claudeSourceDir({ env: { CLAUDE_CONFIG_DIR: 'relative/claude' }, home }),
@@ -42,17 +42,17 @@ test('claudeSourceDir is ~/.claude unless the user set a Claude config folder', 
 });
 
 test('claudeSourceDir uses a user-set CLAUDE_CONFIG_DIR that names a Claude config', () => {
-  const home = tempHome('subc-claude-own-');
+  const home = tempHome('pisetu-claude-own-');
   const own = claudeConfigFolder(home);
   assert.equal(claudeSourceDir({ env: { CLAUDE_CONFIG_DIR: own }, home }), own);
 });
 
-test('the retired SUBC_CLAUDE_CONFIG_SOURCE override no longer redirects', () => {
-  const home = tempHome('subc-claude-source-env-');
+test('the retired PISETU_CLAUDE_CONFIG_SOURCE override no longer redirects', () => {
+  const home = tempHome('pisetu-claude-source-env-');
   const own = claudeConfigFolder(home);
   assert.equal(
     claudeSourceDir({
-      env: { SUBC_CLAUDE_CONFIG_SOURCE: own },
+      env: { PISETU_CLAUDE_CONFIG_SOURCE: own },
       home,
     }),
     path.join(home, '.claude'),

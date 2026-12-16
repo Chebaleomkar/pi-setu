@@ -18,14 +18,14 @@
 
 set -u
 
-CONFIG="${SUBCONSCIOUS_HOOKS_ENV:-${HOME}/.copilot/subconscious-hooks.env}"
+CONFIG="${PISETU_HOOKS_ENV:-${HOME}/.copilot/pisetu-hooks.env}"
 if [[ -f "$CONFIG" ]]; then
   # shellcheck disable=SC1090
   source "$CONFIG"
 fi
 
-GATEWAY_URL="${SUBCONSCIOUS_GATEWAY_URL:-}"
-API_KEY="${SUBCONSCIOUS_API_KEY:-}"
+GATEWAY_URL="${PISETU_GATEWAY_URL:-}"
+API_KEY="${PISETU_API_KEY:-}"
 
 fail_open() {
   printf '%s\n' '{"continue":true}'
@@ -44,19 +44,19 @@ post_hook() {
   printf '%s' "$payload" | curl -sS -m 2 \
     -H @<(printf 'Authorization: Bearer %s\n' "$API_KEY") \
     -H "Content-Type: application/json" \
-    -H "x-subconscious-client: copilot" \
+    -H "x-pi-setu-client: copilot" \
     --data-binary @- \
     "${GATEWAY_URL%/}/v1/agent-hooks" >/dev/null 2>&1 || true
 }
 
 if [[ -z "$GATEWAY_URL" || -z "$API_KEY" ]]; then
-  echo "subconscious hook: missing SUBCONSCIOUS_GATEWAY_URL or SUBCONSCIOUS_API_KEY" >&2
+  echo "pisetu hook: missing PISETU_GATEWAY_URL or PISETU_API_KEY" >&2
   fail_open
 fi
 
 for tool in jq curl; do
   if ! command -v "$tool" >/dev/null 2>&1; then
-    echo "subconscious hook: ${tool} is required" >&2
+    echo "pisetu hook: ${tool} is required" >&2
     fail_open
   fi
 done

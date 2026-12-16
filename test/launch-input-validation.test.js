@@ -6,7 +6,7 @@ import { launchPlan, resolveInputs, takeFlags } from '../bin/agent-launch.js';
 const environment = {
   GATEWAY_URL: 'https://gateway.example',
   API_KEY: 'sk-test',
-  MODEL: 'subconscious/test',
+  MODEL: 'pisetu/test',
 };
 
 test('missing flag values cannot consume another option or a separator', () => {

@@ -34,7 +34,7 @@ function hostTarget() {
 
 function filename(target) {
   const extension = target.platform === 'windows' ? '.exe' : '';
-  return `subc-tui-${target.platform}-${target.arch}${extension}`;
+  return `pisetu-tui-${target.platform}-${target.arch}${extension}`;
 }
 
 const selectedTargets = process.argv.includes('--host')
@@ -49,7 +49,7 @@ for (const target of selectedTargets) {
   );
   execFileSync(
     'go',
-    ['build', '-trimpath', '-ldflags=-s -w', '-o', output, './cmd/subc-tui'],
+    ['build', '-trimpath', '-ldflags=-s -w', '-o', output, './cmd/pisetu-tui'],
     {
       cwd: TUI_DIR,
       env: {

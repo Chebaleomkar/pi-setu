@@ -31,7 +31,7 @@ async function main() {
     const timer = setTimeout(() => controller.abort(), 1500);
     try {
       const res = await fetch(`${config.gatewayUrl}/v1/agent-hooks`, {
-        method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${config.apiKey}`, 'x-subconscious-client': client },
+        method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${config.apiKey}`, 'x-pi-setu-client': client },
         body: JSON.stringify({ event: 'conversation_ensure', conversation_id: cid, hook_event_name: event, prompt: payload.prompt, workspace: typeof root === 'string' ? path.win32.basename(root) : undefined }),
         signal: controller.signal,
       });

@@ -5,7 +5,7 @@ const MODEL_ID = /^[-A-Za-z0-9._:/+]+$/;
 /** The launch model first, then the catalog, deduplicated and validated. */
 export function modelIds(env) {
   const catalog = (
-    env.SUBCONSCIOUS_MODELS?.trim() || PACKAGED_MODELS.join('\n')
+    env.PISETU_MODELS?.trim() || PACKAGED_MODELS.join('\n')
   ).split(/\r?\n/);
   const models = [
     ...new Set([env.MODEL?.trim() || DEFAULTS.model, ...catalog]),

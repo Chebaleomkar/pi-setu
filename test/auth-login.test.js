@@ -56,7 +56,7 @@ test('pollDeviceLogin reports pending, then a key', async () => {
 });
 
 test('loginCommand saves the polled key', async () => {
-  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'subc-login-'));
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'pisetu-login-'));
   const script = `
     import { loginCommand } from ${JSON.stringify(authModule)};
     await loginCommand([], {
@@ -73,9 +73,9 @@ test('loginCommand saves the polled key', async () => {
   const child = spawn(process.execPath, ['--input-type=module', '-e', script], {
     env: {
       ...process.env,
-      SUBC_CONFIG_DIR: dir,
-      SUBCONSCIOUS_API_KEY: '',
-      SUBC_CREDENTIAL_STORE: 'file',
+      PISETU_CONFIG_DIR: dir,
+      PISETU_API_KEY: '',
+      PISETU_CREDENTIAL_STORE: 'file',
     },
   });
   let stderr = '';
@@ -87,16 +87,16 @@ test('loginCommand saves the polled key', async () => {
   const config = JSON.parse(
     await fs.readFile(path.join(dir, 'config.json'), 'utf8'),
   );
-  assert.equal(config.subconscious_api_key, 'sk-from-device-login');
+  assert.equal(config.pisetu_api_key, 'sk-from-device-login');
   await fs.rm(dir, { recursive: true, force: true });
 });
 
 test('loginCommand surfaces the underlying network cause', async () => {
-  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'subc-login-err-'));
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'pisetu-login-err-'));
   const script = `
     import { loginCommand } from ${JSON.stringify(authModule)};
     const error = new TypeError('fetch failed');
-    error.cause = Object.assign(new Error('getaddrinfo ENOTFOUND platform.subconscious.dev'), { code: 'ENOTFOUND' });
+    error.cause = Object.assign(new Error('getaddrinfo ENOTFOUND console.inference.paytm.com'), { code: 'ENOTFOUND' });
     await loginCommand([], {
       profileName: 'default',
       openBrowser() {},
@@ -104,7 +104,7 @@ test('loginCommand surfaces the underlying network cause', async () => {
     });
   `;
   const child = spawn(process.execPath, ['--input-type=module', '-e', script], {
-    env: { ...process.env, SUBC_CONFIG_DIR: dir, SUBCONSCIOUS_API_KEY: '' },
+    env: { ...process.env, PISETU_CONFIG_DIR: dir, PISETU_API_KEY: '' },
   });
   let stderr = '';
   child.stderr.on('data', (chunk) => {
@@ -114,13 +114,13 @@ test('loginCommand surfaces the underlying network cause', async () => {
   assert.equal(code, 1);
   assert.match(stderr, /fetch failed/);
   assert.match(stderr, /ENOTFOUND/);
-  assert.match(stderr, /platform\.subconscious\.dev/);
-  assert.match(stderr, /subc update-key/);
+  assert.match(stderr, /console\.inference\.paytm\.com/);
+  assert.match(stderr, /pisetu update-key/);
   await fs.rm(dir, { recursive: true, force: true });
 });
 
 test('loginCommand suggests HTTPS_PROXY when a connection fails without one', async () => {
-  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'subc-login-hint-'));
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'pisetu-login-hint-'));
   const script = `
     import { loginCommand } from ${JSON.stringify(authModule)};
     const error = new TypeError('fetch failed');
@@ -133,8 +133,8 @@ test('loginCommand suggests HTTPS_PROXY when a connection fails without one', as
   `;
   const env = {
     ...process.env,
-    SUBC_CONFIG_DIR: dir,
-    SUBCONSCIOUS_API_KEY: '',
+    PISETU_CONFIG_DIR: dir,
+    PISETU_API_KEY: '',
   };
   delete env.HTTPS_PROXY;
   delete env.https_proxy;
@@ -150,12 +150,12 @@ test('loginCommand suggests HTTPS_PROXY when a connection fails without one', as
   const code = await new Promise((resolve) => child.on('close', resolve));
   assert.equal(code, 1);
   assert.match(stderr, /HTTPS_PROXY=http:\/\/host:port/);
-  assert.match(stderr, /subc login help/);
+  assert.match(stderr, /pisetu login help/);
   await fs.rm(dir, { recursive: true, force: true });
 });
 
 test('loginCommand routes the default fetch through HTTPS_PROXY', async () => {
-  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'subc-login-proxy-'));
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'pisetu-login-proxy-'));
   const script = `
     import { loginCommand } from ${JSON.stringify(authModule)};
     await loginCommand([], { profileName: 'default', openBrowser() {} });
@@ -163,8 +163,8 @@ test('loginCommand routes the default fetch through HTTPS_PROXY', async () => {
   const child = spawn(process.execPath, ['--input-type=module', '-e', script], {
     env: {
       ...process.env,
-      SUBC_CONFIG_DIR: dir,
-      SUBCONSCIOUS_API_KEY: '',
+      PISETU_CONFIG_DIR: dir,
+      PISETU_API_KEY: '',
       // Unreachable proxy: the request must fail through the proxy path and
       // the failure must name the proxy, proving HTTPS_PROXY was honored.
       HTTPS_PROXY: 'http://127.0.0.1:1',

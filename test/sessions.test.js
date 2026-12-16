@@ -16,7 +16,7 @@ let root;
 let roots;
 
 before(async () => {
-  root = await fs.mkdtemp(path.join(os.tmpdir(), 'subc-sessions-test-'));
+  root = await fs.mkdtemp(path.join(os.tmpdir(), 'pisetu-sessions-test-'));
   roots = Object.fromEntries(
     ['claude', 'codex', 'pi'].map((harness) => [
       harness,
@@ -47,7 +47,7 @@ before(async () => {
         type: 'assistant',
         message: {
           role: 'assistant',
-          model: 'subconscious/test',
+          model: 'pisetu/test',
           content: [
             { type: 'text', text: 'I added the failing test.' },
             { type: 'tool_use', input: { secret: true } },
@@ -62,7 +62,7 @@ before(async () => {
     path.join(roots.codex, 'rollout-codex-id.jsonl'),
     [
       { type: 'session_meta', payload: { id: 'codex-id', cwd: '/work/codex' } },
-      { type: 'turn_context', payload: { model: 'subconscious/codex' } },
+      { type: 'turn_context', payload: { model: 'pisetu/codex' } },
       {
         type: 'response_item',
         payload: {
@@ -90,7 +90,7 @@ before(async () => {
         type: 'message',
         message: {
           role: 'assistant',
-          model: 'subconscious/pi',
+          model: 'pisetu/pi',
           content: [{ type: 'text', text: 'UI built.' }],
         },
       },
@@ -117,7 +117,7 @@ function fakeOpenCode(command, args) {
           directory: '/work/open',
           time_created: 100,
           time_updated: 200,
-          model: JSON.stringify({ id: 'subconscious/open' }),
+          model: JSON.stringify({ id: 'pisetu/open' }),
         },
       ]),
     };
@@ -149,7 +149,7 @@ test('discovers supported native sessions with stable harness keys', async () =>
   const claude = sessions.find((session) => session.harness === 'claude');
   assert.equal(claude.title, 'Repair the parser');
   assert.equal(claude.cwd, '/work/parser');
-  assert.equal(claude.model, 'subconscious/test');
+  assert.equal(claude.model, 'pisetu/test');
 });
 
 test('builds a bounded text-only handoff without tools or hidden reasoning', async () => {
@@ -280,7 +280,7 @@ test('transcript readers ignore non-object JSONL records without losing messages
 test('a stuck opencode cannot block session discovery or the event loop', {
   skip: process.platform === 'win32',
 }, async () => {
-  const binDir = await fs.mkdtemp(path.join(os.tmpdir(), 'subc-opencode-'));
+  const binDir = await fs.mkdtemp(path.join(os.tmpdir(), 'pisetu-opencode-'));
   const fake = path.join(binDir, 'opencode');
   await fs.writeFile(fake, "#!/bin/sh\ntrap '' TERM\nexec sleep 20\n", {
     mode: 0o755,
@@ -313,7 +313,9 @@ test('a stuck opencode cannot block session discovery or the event loop', {
 });
 
 async function homeWithClaudeSession(configName, sessionId) {
-  const home = await fs.mkdtemp(path.join(os.tmpdir(), 'subc-sessions-home-'));
+  const home = await fs.mkdtemp(
+    path.join(os.tmpdir(), 'pisetu-sessions-home-'),
+  );
   const project = path.join(home, configName, 'projects', '-work-app');
   await fs.mkdir(project, { recursive: true });
   await fs.writeFile(path.join(home, configName, 'settings.json'), '{}');
@@ -342,10 +344,10 @@ test('Claude sessions come from the folder plain claude uses', async (t) => {
   assert.deepEqual(await keys({ CLAUDE_CONFIG_DIR: personal }), [
     'claude:personal-id',
   ]);
-  // subc no longer swaps CLAUDE_CONFIG_DIR, so the 6.3-era source override is
+  // pisetu no longer swaps CLAUDE_CONFIG_DIR, so the 6.3-era source override is
   // ignored: sessions come from wherever plain claude keeps them.
   assert.deepEqual(
-    await keys({ SUBC_CLAUDE_CONFIG_SOURCE: personal }),
+    await keys({ PISETU_CLAUDE_CONFIG_SOURCE: personal }),
     [],
     'the retired 6.3 source override is ignored',
   );

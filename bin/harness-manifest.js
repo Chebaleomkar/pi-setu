@@ -29,10 +29,10 @@ export const MANIFEST_TOKENS = {
   '{catalog}': 'Every live catalog model ID, newline-separated.',
   '{catalog[N]}':
     'Catalog model at index N, clamped to the last entry; {model} when the catalog is empty.',
-  '{args}': 'Arguments passed through from subc, after its own flags.',
+  '{args}': 'Arguments passed through from pisetu, after its own flags.',
   '{config}':
     'config_flag NAME=VALUE for each cli-config entry whose condition holds.',
-  '{prompt}': 'The task given to subc <agent> headless PROMPT.',
+  '{prompt}': 'The task given to pisetu <agent> headless PROMPT.',
   '{sessionId}': 'A local session ID, for launch.resume.',
   '{sessionFile}': "A local session's file, or its ID when it has none.",
   '{tempFile}':
@@ -45,7 +45,7 @@ export const MANIFEST_TOKENS = {
     'Release target triple, one of install.targets or install.windows_targets.',
   '{binDir}': "Directory the agent's binary was found in.",
   '{PATH}': "The caller's PATH.",
-  '<install dirs>': 'Common install directories subc adds to PATH.',
+  '<install dirs>': 'Common install directories pisetu adds to PATH.',
   '<agent key>': 'The agent-specific API key input, for example CODEX_API_KEY.',
   '<id>': 'Any model ID in the catalog; the field repeats for each model.',
   'models[]': 'Every element of the models array.',
@@ -183,7 +183,7 @@ function harnessEntry(agent) {
   return {
     id: agent.id,
     name: agent.name,
-    command: `subc ${agentCommandName(agent)}`,
+    command: `pisetu ${agentCommandName(agent)}`,
     aliases: agent.aliases,
     mode: runbook.mode,
     protocol: agent.protocol,
@@ -204,12 +204,12 @@ function harnessEntry(agent) {
   };
 }
 
-/** The manifest, computed from the agent files this subc ships. */
+/** The manifest, computed from the agent files this pisetu ships. */
 export function loadHarnessManifest() {
   return {
     schema_version: HARNESS_MANIFEST_SCHEMA_VERSION,
     cli_version: JSON.parse(readFileSync(PACKAGE_URL, 'utf-8')).version,
-    cli_package: 'subconscious-cli',
+    cli_package: 'pi-setu-cli',
     tokens: MANIFEST_TOKENS,
     runbook_env: RUNBOOK_ENV_DESCRIPTION,
     harnesses: Object.fromEntries(
@@ -221,10 +221,10 @@ export function loadHarnessManifest() {
 export function printHarnessManifestHelp() {
   console.log(`
 Usage:
-  subc harness-manifest [--json]
-  subc harness-manifest help
+  pisetu harness-manifest [--json]
+  pisetu harness-manifest help
 
-Print how this subc version installs, configures, and launches each coding
+Print how this pisetu version installs, configures, and launches each coding
 harness: install source, binary, env vars, config files, compaction knobs,
 MCP, headers, and hooks.
 
@@ -235,7 +235,7 @@ MCP, headers, and hooks.
 
 function compactionSummary(compaction) {
   const supported = ['on', 'off', 'threshold'].filter(
-    (mode) => compaction[mode]?.set_by_subc,
+    (mode) => compaction[mode]?.set_by_pisetu,
   );
   return supported.length ? supported.join(',') : '-';
 }
@@ -260,12 +260,12 @@ function printTable(manifest) {
   const line = (cells) =>
     `  ${cells.map((cell, index) => cell.padEnd(widths[index])).join('  ')}`;
   console.log(
-    `\n  ${c.bold}Harness manifest${c.reset} ${c.dim}schema ${manifest.schema_version}, subc ${manifest.cli_version}${c.reset}\n`,
+    `\n  ${c.bold}Harness manifest${c.reset} ${c.dim}schema ${manifest.schema_version}, pisetu ${manifest.cli_version}${c.reset}\n`,
   );
   console.log(`${c.dim}${line(header)}${c.reset}`);
   for (const row of rows) console.log(line(row));
   console.log(
-    `\n  ${c.dim}compaction lists the modes subc sets. Use --json for every field.${c.reset}\n`,
+    `\n  ${c.dim}compaction lists the modes pisetu sets. Use --json for every field.${c.reset}\n`,
   );
 }
 
@@ -273,7 +273,7 @@ export function harnessManifestCommand(args = [], options = {}) {
   const unknown = args.filter((arg) => arg !== '--json');
   if (unknown.length) {
     throw new Error(
-      `Unknown argument: ${unknown[0]}. Try subc harness-manifest help.`,
+      `Unknown argument: ${unknown[0]}. Try pisetu harness-manifest help.`,
     );
   }
   const isTTY = options.isTTY ?? process.stdout.isTTY === true;

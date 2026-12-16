@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Write a temporary Cordis overlay that adds the live Subconscious catalog,
-# then start the dsh argv subc built. The user's DSH settings and profiles are
+# Write a temporary Cordis overlay that adds the live Pi Setu catalog,
+# then start the dsh argv pisetu built. The user's DSH settings and profiles are
 # not rewritten.
 
 set -euo pipefail
@@ -19,8 +19,8 @@ if [[ ! "$MAX_TOKENS" =~ ^[1-9][0-9]*$ ]]; then
   exit 1
 fi
 
-OVERLAY_DIR="$(mktemp -d "${TMPDIR:-/tmp}/subc-dsh.XXXXXX")"
-OVERLAY_FILE="${OVERLAY_DIR}/subconscious.cordis.yml"
+OVERLAY_DIR="$(mktemp -d "${TMPDIR:-/tmp}/pisetu-dsh.XXXXXX")"
+OVERLAY_FILE="${OVERLAY_DIR}/pisetu.cordis.yml"
 cleanup() {
   rm -f "$OVERLAY_FILE"
   rmdir "$OVERLAY_DIR" 2>/dev/null || true
@@ -29,17 +29,17 @@ trap cleanup EXIT HUP INT TERM
 
 {
   printf '%s\n' \
-    '# Generated temporarily by subc. Contains no API key.' \
+    '# Generated temporarily by pisetu. Contains no API key.' \
     '- id: llm-pi-ai' \
     '  config:' \
     '    providers:' \
-    '      subconscious:' \
-    '        apiKeyEnv: SUBCONSCIOUS_API_KEY' \
-    '        displayName: Subconscious Gateway' \
+    '      pisetu:' \
+    '        apiKeyEnv: PISETU_API_KEY' \
+    '        displayName: Pi Setu Gateway' \
     '        api: openai-completions' \
-    '        baseURL: !!js process.env.SUBCONSCIOUS_DSH_BASE_URL' \
+    '        baseURL: !!js process.env.PISETU_DSH_BASE_URL' \
     '        headers:' \
-    '          x-subconscious-client: deepseek-harness' \
+    '          x-pi-setu-client: deepseek-harness' \
     '        compat:' \
     '          supportsDeveloperRole: false' \
     '          maxTokensField: max_tokens' \
@@ -49,16 +49,16 @@ trap cleanup EXIT HUP INT TERM
   while IFS= read -r model_id; do
     printf "          - id: '%s'\n" "$model_id"
     printf "            name: '%s'\n" "$model_id"
-    if subc_model_supports_vision "$model_id"; then
+    if pisetu_model_supports_vision "$model_id"; then
       printf '%s\n' '            input: [text, image]'
     fi
     printf "            contextWindow: %s\n" "$CONTEXT_WINDOW"
     printf "            maxTokens: %s\n" "$MAX_TOKENS"
-  done <<< "$SUBC_MODEL_IDS"
+  done <<< "$PISETU_MODEL_IDS"
   printf '%s\n' \
     '- id: agent-default-model' \
     '  config:' \
-    '    provider: subconscious' \
+    '    provider: pisetu' \
     "    model: '${MODEL}'"
 } >"$OVERLAY_FILE"
 chmod 600 "$OVERLAY_FILE"
@@ -75,4 +75,4 @@ runbook_pid=$$
 ) </dev/null >/dev/null 2>&1 &
 trap - EXIT HUP INT TERM
 
-subc_exec "{tempFile}" "$OVERLAY_FILE" -- "$@"
+pisetu_exec "{tempFile}" "$OVERLAY_FILE" -- "$@"

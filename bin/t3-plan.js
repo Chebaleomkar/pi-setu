@@ -1,5 +1,5 @@
 /**
- * The runner that every `subc t3` adapter shares. The launcher runs an
+ * The runner that every `pisetu t3` adapter shares. The launcher runs an
  * adapter as
  *
  *   node t3-<agent>.js <binaryFlag> PATH --config-dir DIR -- AGENT_ARGS...
@@ -14,7 +14,7 @@
  *   ok    (empty)      the plan is complete
  *
  * Each adapter sorts its agent's command lines into three kinds. A
- * `configured` launch gets the Subconscious launch. A `passthrough` query,
+ * `configured` launch gets the Pi Setu launch. A `passthrough` query,
  * such as `--version`, runs the real agent unchanged, without reading the
  * profile or the network. An `unsupported` command is refused.
  */
@@ -81,7 +81,7 @@ function parseOwnArgs(argv, provider) {
 }
 
 /**
- * The Subconscious launch, or null when this process should exit without a
+ * The Pi Setu launch, or null when this process should exit without a
  * plan: SYSTEM_CA is refused here, or a restart with the system CA already
  * printed the plan.
  */
@@ -124,7 +124,7 @@ async function adapterMain(provider, classify, planName) {
   if (kind === 'unsupported') {
     const shown = own.args.join(' ') || '(no command)';
     console.error(
-      `${provider.launcherName}: \`${provider.binaryName} ${shown}\` is not available through the Subconscious provider. Run ${provider.binaryName} directly for it.`,
+      `${provider.launcherName}: \`${provider.binaryName} ${shown}\` is not available through the Pi Setu provider. Run ${provider.binaryName} directly for it.`,
     );
     return 64;
   }

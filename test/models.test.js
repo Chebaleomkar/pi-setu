@@ -33,7 +33,7 @@ function canonicalResponse(models) {
       id: model.id,
       object: 'model',
       created: 0,
-      owned_by: 'subconscious',
+      owned_by: 'pisetu',
       name: model.id,
       ...model,
     })),
@@ -43,34 +43,24 @@ function canonicalResponse(models) {
 test('normalizeModelIds reorders a present selected model and removes invalid duplicates', () => {
   assert.deepEqual(
     normalizeModelIds(
-      [
-        'subconscious/two',
-        'subconscious/one',
-        'bad model',
-        '',
-        'subconscious/two',
-      ],
-      'subconscious/one',
+      ['pisetu/two', 'pisetu/one', 'bad model', '', 'pisetu/two'],
+      'pisetu/one',
     ),
-    ['subconscious/one', 'subconscious/two'],
+    ['pisetu/one', 'pisetu/two'],
   );
 });
 
 test('normalizeModelIds keeps gateway order when no selected model is set', () => {
   assert.deepEqual(
-    normalizeModelIds(
-      ['subconscious/glm-5.3-marathon', 'subconscious/glm-5.2'],
-      '',
-    ),
-    ['subconscious/glm-5.3-marathon', 'subconscious/glm-5.2'],
+    normalizeModelIds(['pisetu/glm-5.3-marathon', 'pisetu/glm-5.2'], ''),
+    ['pisetu/glm-5.3-marathon', 'pisetu/glm-5.2'],
   );
 });
 
 test('normalizeModelIds does not invent a selected model absent from the live catalog', () => {
-  assert.deepEqual(
-    normalizeModelIds(['subconscious/live'], 'subconscious/removed'),
-    ['subconscious/live'],
-  );
+  assert.deepEqual(normalizeModelIds(['pisetu/live'], 'pisetu/removed'), [
+    'pisetu/live',
+  ]);
 });
 
 test('isLiveModelSource treats the catalog and public listings as live', () => {
@@ -88,11 +78,11 @@ test('fetchGatewayModels sends the key to the catalog endpoint', async () => {
     path: PUBLIC_MODELS_PATH,
     fetchImpl: async (url, options) => {
       request = { url, options };
-      return catalogResponse(['subconscious/one', 'subconscious/two']);
+      return catalogResponse(['pisetu/one', 'pisetu/two']);
     },
   });
 
-  assert.deepEqual(models, ['subconscious/one', 'subconscious/two']);
+  assert.deepEqual(models, ['pisetu/one', 'pisetu/two']);
   assert.equal(request.url, 'https://gateway.example/v1/models');
   assert.equal(request.options.method, 'GET');
   assert.equal(request.options.headers.Authorization, 'Bearer sk-test');
@@ -108,11 +98,11 @@ test('fetchGatewayModels omits Authorization on the public catalog', async () =>
     path: PUBLIC_MODELS_PATH,
     fetchImpl: async (url, options) => {
       request = { url, options };
-      return catalogResponse(['subconscious/public']);
+      return catalogResponse(['pisetu/public']);
     },
   });
 
-  assert.deepEqual(models, ['subconscious/public']);
+  assert.deepEqual(models, ['pisetu/public']);
   assert.equal(request.url, 'https://gateway.example/v1/models');
   assert.equal(request.options.headers.Authorization, undefined);
 });
@@ -122,13 +112,13 @@ test('resolveModelCatalog prefers the canonical catalog and preserves the select
   const result = await resolveModelCatalog({
     baseUrl: 'https://gateway.example',
     apiKey: 'sk-test',
-    selectedModel: 'subconscious/two',
+    selectedModel: 'pisetu/two',
     fetchImpl: async (url) => {
       urls.push(url);
       return canonicalResponse([
-        { id: 'subconscious/one' },
+        { id: 'pisetu/one' },
         {
-          id: 'subconscious/two',
+          id: 'pisetu/two',
           lifecycle: { status: 'active' },
           limits: { context_length: 200000, max_output_tokens: 32000 },
         },
@@ -138,7 +128,7 @@ test('resolveModelCatalog prefers the canonical catalog and preserves the select
 
   assert.equal(result.source, 'catalog');
   assert.equal(result.error, null);
-  assert.deepEqual(result.models, ['subconscious/two', 'subconscious/one']);
+  assert.deepEqual(result.models, ['pisetu/two', 'pisetu/one']);
   assert.deepEqual(urls, ['https://gateway.example/v1/models']);
   assert.equal(result.entries.length, 2);
   assert.deepEqual(result.entries[1].lifecycle, { status: 'active' });
@@ -152,29 +142,29 @@ test('resolveModelCatalog drops deprecated and retired models from the defaults 
   const result = await resolveModelCatalog({
     baseUrl: 'https://gateway.example',
     apiKey: 'sk-test',
-    selectedModel: 'subconscious/old',
+    selectedModel: 'pisetu/old',
     fetchImpl: async () =>
       canonicalResponse([
-        { id: 'subconscious/current' },
+        { id: 'pisetu/current' },
         {
-          id: 'subconscious/old',
+          id: 'pisetu/old',
           lifecycle: {
             status: 'deprecated',
             deprecation_date: '2026-11-05',
-            replacement: 'subconscious/current',
+            replacement: 'pisetu/current',
           },
         },
-        { id: 'subconscious/gone', lifecycle: { status: 'retired' } },
+        { id: 'pisetu/gone', lifecycle: { status: 'retired' } },
       ]),
   });
 
   assert.equal(result.source, 'catalog');
   assert.deepEqual(result.models, [
-    'subconscious/old',
-    'subconscious/current',
-    'subconscious/gone',
+    'pisetu/old',
+    'pisetu/current',
+    'pisetu/gone',
   ]);
-  assert.deepEqual(result.defaultModels, ['subconscious/current']);
+  assert.deepEqual(result.defaultModels, ['pisetu/current']);
 });
 
 test('resolveModelCatalog keeps the full list as defaults when every model is deprecated', async () => {
@@ -184,13 +174,13 @@ test('resolveModelCatalog keeps the full list as defaults when every model is de
     fetchImpl: async () =>
       canonicalResponse([
         {
-          id: 'subconscious/old',
+          id: 'pisetu/old',
           lifecycle: { status: 'deprecated' },
         },
       ]),
   });
 
-  assert.deepEqual(result.defaultModels, ['subconscious/old']);
+  assert.deepEqual(result.defaultModels, ['pisetu/old']);
 });
 
 test('resolveModelCatalog uses a minimal list from an older gateway without a second request', async () => {
@@ -198,16 +188,16 @@ test('resolveModelCatalog uses a minimal list from an older gateway without a se
   const result = await resolveModelCatalog({
     baseUrl: 'https://gateway.example',
     apiKey: 'sk-test',
-    selectedModel: 'subconscious/two',
+    selectedModel: 'pisetu/two',
     fetchImpl: async (url) => {
       urls.push(url);
-      return catalogResponse(['subconscious/one', 'subconscious/two']);
+      return catalogResponse(['pisetu/one', 'pisetu/two']);
     },
   });
 
   assert.equal(result.source, 'public');
   assert.equal(result.error, null);
-  assert.deepEqual(result.models, ['subconscious/two', 'subconscious/one']);
+  assert.deepEqual(result.models, ['pisetu/two', 'pisetu/one']);
   assert.deepEqual(urls, ['https://gateway.example/v1/models']);
 });
 
@@ -215,13 +205,13 @@ test('resolveModelCatalog treats a successful live listing as authoritative', as
   const result = await resolveModelCatalog({
     baseUrl: 'https://gateway.example',
     apiKey: 'sk-test',
-    selectedModel: 'subconscious/removed',
-    fallbackModels: ['subconscious/removed'],
-    fetchImpl: async () => catalogResponse(['subconscious/live']),
+    selectedModel: 'pisetu/removed',
+    fallbackModels: ['pisetu/removed'],
+    fetchImpl: async () => catalogResponse(['pisetu/live']),
   });
 
   assert.equal(result.source, 'public');
-  assert.deepEqual(result.models, ['subconscious/live']);
+  assert.deepEqual(result.models, ['pisetu/live']);
 });
 
 test('resolveModelCatalog falls back to packaged models when every live listing is empty', async () => {
@@ -229,8 +219,8 @@ test('resolveModelCatalog falls back to packaged models when every live listing 
   const result = await resolveModelCatalog({
     baseUrl: 'https://gateway.example',
     apiKey: 'sk-test',
-    selectedModel: 'subconscious/custom',
-    fallbackModels: ['subconscious/default'],
+    selectedModel: 'pisetu/custom',
+    fallbackModels: ['pisetu/default'],
     fetchImpl: async (url) => {
       urls.push(url);
       return catalogResponse([]);
@@ -239,10 +229,7 @@ test('resolveModelCatalog falls back to packaged models when every live listing 
 
   assert.equal(result.source, 'packaged');
   assert.match(result.error.message, /no usable model IDs/);
-  assert.deepEqual(result.models, [
-    'subconscious/custom',
-    'subconscious/default',
-  ]);
+  assert.deepEqual(result.models, ['pisetu/custom', 'pisetu/default']);
   assert.deepEqual(urls, [
     'https://gateway.example/v1/models',
     'https://gateway.example/v1/models',
@@ -254,20 +241,20 @@ test('resolveModelCatalog falls back to the public catalog without auth when the
   const result = await resolveModelCatalog({
     baseUrl: 'https://gateway.example',
     apiKey: 'sk-test',
-    selectedModel: 'subconscious/two',
-    fallbackModels: ['subconscious/default'],
+    selectedModel: 'pisetu/two',
+    fallbackModels: ['pisetu/default'],
     fetchImpl: async (url, options) => {
       requests.push({ url, authorization: options.headers.Authorization });
       if (options.headers.Authorization) {
         return { ok: false, status: 503, json: async () => ({}) };
       }
-      return catalogResponse(['subconscious/one', 'subconscious/two']);
+      return catalogResponse(['pisetu/one', 'pisetu/two']);
     },
   });
 
   assert.equal(result.source, 'public');
   assert.equal(result.error, null);
-  assert.deepEqual(result.models, ['subconscious/two', 'subconscious/one']);
+  assert.deepEqual(result.models, ['pisetu/two', 'pisetu/one']);
   assert.deepEqual(requests, [
     {
       url: 'https://gateway.example/v1/models',
@@ -281,17 +268,17 @@ test('resolveModelCatalog uses the public catalog without auth when no key is pr
   const requests = [];
   const result = await resolveModelCatalog({
     baseUrl: 'https://gateway.example',
-    selectedModel: 'subconscious/one',
-    fallbackModels: ['subconscious/default'],
+    selectedModel: 'pisetu/one',
+    fallbackModels: ['pisetu/default'],
     fetchImpl: async (url, options) => {
       requests.push({ url, authorization: options.headers.Authorization });
-      return catalogResponse(['subconscious/one', 'subconscious/two']);
+      return catalogResponse(['pisetu/one', 'pisetu/two']);
     },
   });
 
   assert.equal(result.source, 'public');
   assert.equal(result.error, null);
-  assert.deepEqual(result.models, ['subconscious/one', 'subconscious/two']);
+  assert.deepEqual(result.models, ['pisetu/one', 'pisetu/two']);
   assert.deepEqual(requests, [
     { url: 'https://gateway.example/v1/models', authorization: undefined },
   ]);
@@ -301,34 +288,31 @@ test('resolveModelCatalog falls back to packaged models when both live endpoints
   const result = await resolveModelCatalog({
     baseUrl: 'https://gateway.example',
     apiKey: 'sk-test',
-    selectedModel: 'subconscious/custom',
-    fallbackModels: ['subconscious/default', 'subconscious/backup'],
+    selectedModel: 'pisetu/custom',
+    fallbackModels: ['pisetu/default', 'pisetu/backup'],
     fetchImpl: async () => ({ ok: false, status: 503 }),
   });
 
   assert.equal(result.source, 'packaged');
   assert.match(result.error.message, /HTTP 503/);
   assert.deepEqual(result.models, [
-    'subconscious/custom',
-    'subconscious/default',
-    'subconscious/backup',
+    'pisetu/custom',
+    'pisetu/default',
+    'pisetu/backup',
   ]);
 });
 
 test('resolveModelCatalog treats an empty public catalog as a packaged fallback', async () => {
   const result = await resolveModelCatalog({
     baseUrl: 'https://gateway.example',
-    selectedModel: 'subconscious/custom',
-    fallbackModels: ['subconscious/default'],
+    selectedModel: 'pisetu/custom',
+    fallbackModels: ['pisetu/default'],
     fetchImpl: async () => catalogResponse([]),
   });
 
   assert.equal(result.source, 'packaged');
   assert.match(result.error.message, /no usable model IDs/);
-  assert.deepEqual(result.models, [
-    'subconscious/custom',
-    'subconscious/default',
-  ]);
+  assert.deepEqual(result.models, ['pisetu/custom', 'pisetu/default']);
 });
 
 test('resolveModelCatalog does not fall back when the caller aborts', async () => {
@@ -336,7 +320,7 @@ test('resolveModelCatalog does not fall back when the caller aborts', async () =
   const pending = resolveModelCatalog({
     baseUrl: 'https://gateway.example',
     apiKey: 'sk-test',
-    fallbackModels: ['subconscious/default'],
+    fallbackModels: ['pisetu/default'],
     signal: controller.signal,
     fetchImpl: () => new Promise(() => {}),
   });
@@ -388,26 +372,26 @@ test('a pinned catalog wins over discovery and is never fetched', async () => {
   const catalog = await resolveModelCatalog({
     baseUrl: 'https://gateway.example',
     apiKey: 'key',
-    selectedModel: 'subconscious/b',
-    pinnedModels: 'subconscious/a\nsubconscious/b\n',
+    selectedModel: 'pisetu/b',
+    pinnedModels: 'pisetu/a\npisetu/b\n',
     fetchImpl: async () => {
       throw new Error('a pinned catalog must not fetch');
     },
   });
   assert.equal(catalog.source, 'pinned');
   assert.equal(catalog.error, null);
-  assert.deepEqual(catalog.models, ['subconscious/b', 'subconscious/a']);
+  assert.deepEqual(catalog.models, ['pisetu/b', 'pisetu/a']);
   assert.equal(isLiveModelSource(catalog.source), false);
 });
 
 test('a pinned catalog keeps the metadata inherited from the parent launch', async () => {
-  // A subc launched inside a subc-launched agent inherits both
-  // SUBCONSCIOUS_MODELS and SUBC_MODEL_METADATA; pinning fixes the ids, not
+  // A pisetu launched inside a pisetu-launched agent inherits both
+  // PISETU_MODELS and PISETU_MODEL_METADATA; pinning fixes the ids, not
   // their limits and modalities.
-  const previous = process.env.SUBC_MODEL_METADATA;
-  process.env.SUBC_MODEL_METADATA = JSON.stringify([
+  const previous = process.env.PISETU_MODEL_METADATA;
+  process.env.PISETU_MODEL_METADATA = JSON.stringify([
     {
-      id: 'subconscious/a',
+      id: 'pisetu/a',
       limits: { context_length: 100, max_output_tokens: 5 },
       modalities: { input: ['text', 'image'], output: ['text'] },
     },
@@ -416,22 +400,22 @@ test('a pinned catalog keeps the metadata inherited from the parent launch', asy
     const catalog = await resolveModelCatalog({
       baseUrl: 'https://gateway.example',
       apiKey: 'key',
-      selectedModel: 'subconscious/a',
-      pinnedModels: 'subconscious/a\nsubconscious/b\n',
+      selectedModel: 'pisetu/a',
+      pinnedModels: 'pisetu/a\npisetu/b\n',
       fetchImpl: async () => {
         throw new Error('a pinned catalog must not fetch');
       },
     });
     assert.equal(catalog.source, 'pinned');
     assert.equal(catalog.entries.length, 1);
-    assert.equal(catalog.entries[0].id, 'subconscious/a');
+    assert.equal(catalog.entries[0].id, 'pisetu/a');
     assert.deepEqual(catalog.entries[0].modalities, {
       input: ['text', 'image'],
       output: ['text'],
     });
   } finally {
-    if (previous === undefined) delete process.env.SUBC_MODEL_METADATA;
-    else process.env.SUBC_MODEL_METADATA = previous;
+    if (previous === undefined) delete process.env.PISETU_MODEL_METADATA;
+    else process.env.PISETU_MODEL_METADATA = previous;
   }
 });
 
@@ -440,34 +424,34 @@ test('a blank pinned catalog still discovers', async () => {
     baseUrl: 'https://gateway.example',
     apiKey: 'key',
     pinnedModels: '  \n',
-    fetchImpl: async () => canonicalResponse([{ id: 'subconscious/live' }]),
+    fetchImpl: async () => canonicalResponse([{ id: 'pisetu/live' }]),
   });
   assert.equal(catalog.source, 'catalog');
-  assert.deepEqual(catalog.models, ['subconscious/live']);
+  assert.deepEqual(catalog.models, ['pisetu/live']);
 });
 
 test('parseCatalogEntries keeps only well-formed ids and carries optional fields', () => {
   const entries = parseCatalogEntries([
     null,
     'not-an-object',
-    { id: 'subconscious/one' },
+    { id: 'pisetu/one' },
     { id: 'bad model' },
     {
-      id: 'subconscious/two',
+      id: 'pisetu/two',
       lifecycle: { status: 'deprecated' },
       capabilities: { tools: true },
     },
   ]);
   assert.deepEqual(entries, [
     {
-      id: 'subconscious/one',
+      id: 'pisetu/one',
       lifecycle: null,
       limits: null,
       modalities: null,
       capabilities: null,
     },
     {
-      id: 'subconscious/two',
+      id: 'pisetu/two',
       lifecycle: { status: 'deprecated' },
       limits: null,
       modalities: null,

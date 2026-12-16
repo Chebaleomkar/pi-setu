@@ -3,11 +3,11 @@
 #
 # OpenCode 2.x serves a long-lived background service whose model registry is
 # fixed at its own config (files plus the env it started with). The provider,
-# model, and image modalities subc passes per launch in
+# model, and image modalities pisetu passes per launch in
 # OPENCODE_CONFIG_CONTENT reach a private server (its own process, its own
 # env) and never a shared one: through a running service a launch can land on
-# a stale model or even a non-Subconscious one, and image inputs are rejected
-# as "this model does not support image input". So subc passes --standalone
+# a stale model or even a non-Pi Setu one, and image inputs are rejected
+# as "this model does not support image input". So pisetu passes --standalone
 # to every OpenCode that defines it; sessions still land in the shared
 # on-disk store.
 #
@@ -71,7 +71,7 @@ standalone_supported() {
   local help status=0
   help="$(opencode --help </dev/null 2>&1)" || status=$?
   if [[ $status -ne 0 ]]; then
-    echo "subc: could not ask opencode about --standalone (its --help failed); launching without it" >&2
+    echo "pisetu: could not ask opencode about --standalone (its --help failed); launching without it" >&2
     return 1
   fi
   [[ "$help" == *--standalone* ]]
@@ -93,4 +93,4 @@ if ! standalone_requested "${argv[@]:1}"; then
   fi
 fi
 
-subc_exec -- "${argv[@]}"
+pisetu_exec -- "${argv[@]}"

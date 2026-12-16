@@ -2,9 +2,9 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
-// Where Claude Code keeps its config, for `subc sessions`. subc itself never
+// Where Claude Code keeps its config, for `pisetu sessions`. pisetu itself never
 // moves Claude's config: a launch runs on the folder plain `claude` uses
-// (~/.claude, or the user's own CLAUDE_CONFIG_DIR), and all Subconscious
+// (~/.claude, or the user's own CLAUDE_CONFIG_DIR), and all Pi Setu
 // routing, credentials and model pinning ride the launch env and --settings,
 // which persist nothing. Claude Code writes plan files, sessions, memories
 // and skills where it always does.
@@ -18,8 +18,8 @@ function looksLikeClaudeConfig(folder) {
 
 /**
  * The Claude config folder plain `claude` uses: the user's CLAUDE_CONFIG_DIR
- * when it names a Claude config folder, else ~/.claude. subc sessions run
- * there too, so `subc sessions` reads the same set of sessions.
+ * when it names a Claude config folder, else ~/.claude. pisetu sessions run
+ * there too, so `pisetu sessions` reads the same set of sessions.
  *
  * @param {{ env?: Record<string, string | undefined>, home?: string }} [options]
  * @returns {string}

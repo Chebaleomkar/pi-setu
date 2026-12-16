@@ -95,7 +95,7 @@ export function parseAgentAction(agent, argv = []) {
 
   if (DROPPED_SETUP_HELPERS.has(first)) {
     throw new Error(
-      `${agent.name} no longer supports '${first}'. Launch with subc ${command}.`,
+      `${agent.name} no longer supports '${first}'. Launch with pisetu ${command}.`,
     );
   }
 
@@ -103,14 +103,14 @@ export function parseAgentAction(agent, argv = []) {
     if (!agent.runbook.setup_script || !actions.includes(first)) {
       if (first === 'install') {
         const uninstallHint = actions.includes('uninstall')
-          ? ` To remove leftover files: subc ${command} uninstall.`
+          ? ` To remove leftover files: pisetu ${command} uninstall.`
           : '';
         throw new Error(
-          `${agent.name} is launch-only. Run subc ${command}.${uninstallHint}`,
+          `${agent.name} is launch-only. Run pisetu ${command}.${uninstallHint}`,
         );
       }
       throw new Error(
-        `${agent.name} does not support '${first}'. Try subc ${command} help.`,
+        `${agent.name} does not support '${first}'. Try pisetu ${command} help.`,
       );
     }
     return { action: first, args: argv };
@@ -121,7 +121,7 @@ export function parseAgentAction(agent, argv = []) {
       throw new Error(`${agent.name} does not support headless mode.`);
     }
     if (!argv[1]?.trim() || ['-h', '--help'].includes(argv[1])) {
-      throw new Error(`Usage: subc ${command} headless PROMPT [args...]`);
+      throw new Error(`Usage: pisetu ${command} headless PROMPT [args...]`);
     }
     if (argv.slice(2).some((arg) => arg === '-h' || arg === '--help')) {
       throw new Error('help is not available in a headless run');
@@ -145,12 +145,12 @@ export function isHeadlessRequest(agent, argv = []) {
 }
 
 /**
- * Resolve the gateway for a launch: SUBCONSCIOUS_BASE_URL, then the profile
+ * Resolve the gateway for a launch: PISETU_BASE_URL, then the profile
  * GATEWAY_URL, then the packaged default, without trailing slashes.
  */
 function buildContext(apiKey, model, profile) {
   const baseUrl = (
-    process.env.SUBCONSCIOUS_BASE_URL?.trim() ||
+    process.env.PISETU_BASE_URL?.trim() ||
     profile?.values?.GATEWAY_URL?.trim() ||
     DEFAULTS.baseUrl
   ).replace(/\/+$/, '');
@@ -164,12 +164,12 @@ export function launchGatewayUrl(profile) {
 
 /**
  * Pull a `--model <value>` / `--model=<value>` flag out of the passthrough
- * args (so it sets the Subconscious model rather than reaching the agent).
- * Falls back to SUBCONSCIOUS_MODEL, then the profile MODEL. UNSET or a blank
+ * args (so it sets the Pi Setu model rather than reaching the agent).
+ * Falls back to PISETU_MODEL, then the profile MODEL. UNSET or a blank
  * profile model means "use the first live catalog entry" (gateway priority).
  */
 export function extractModel(argv, profile) {
-  const environmentModel = resolvedModelSetting(process.env.SUBCONSCIOUS_MODEL);
+  const environmentModel = resolvedModelSetting(process.env.PISETU_MODEL);
   const profileModel = resolvedModelSetting(profile?.values?.MODEL);
   let model = environmentModel || profileModel || '';
   let modelSource = environmentModel
@@ -231,9 +231,9 @@ export async function getAgentApiKey(profile, agent) {
   if (specificEnvKey)
     return { key: specificEnvKey, source: `${specificKey} env var` };
 
-  const sharedEnvKey = process.env.SUBCONSCIOUS_API_KEY?.trim();
+  const sharedEnvKey = process.env.PISETU_API_KEY?.trim();
   if (sharedEnvKey) {
-    return { key: sharedEnvKey, source: 'SUBCONSCIOUS_API_KEY env var' };
+    return { key: sharedEnvKey, source: 'PISETU_API_KEY env var' };
   }
 
   const profileKey = specificKey && profile?.values?.[specificKey]?.trim();
@@ -247,12 +247,12 @@ async function requireApiKey(profile, agent) {
   if (auth) return auth.key;
   const login =
     profile?.name && profile.name !== 'default'
-      ? `subc --profile ${profile.name} login`
-      : 'subc login';
+      ? `pisetu --profile ${profile.name} login`
+      : 'pisetu login';
 
   console.error(`\n  ${c.red}Not logged in.${c.reset}`);
   console.error(
-    `  Run ${c.cyan}${login}${c.reset} (or set ${c.dim}SUBCONSCIOUS_API_KEY${c.reset}) first.\n`,
+    `  Run ${c.cyan}${login}${c.reset} (or set ${c.dim}PISETU_API_KEY${c.reset}) first.\n`,
   );
   process.exitCode = 1;
   return null;
@@ -278,7 +278,7 @@ export const RUNBOOK_ENV_DESCRIPTION = Object.freeze({
       name: 'GATEWAY_URL',
       value: '{baseUrl}',
       description:
-        'SUBCONSCIOUS_BASE_URL, then profile GATEWAY_URL, then the packaged default. Trailing slashes are removed.',
+        'PISETU_BASE_URL, then profile GATEWAY_URL, then the packaged default. Trailing slashes are removed.',
     },
     { name: 'API_KEY', value: '{apiKey}', description: 'Gateway credential.' },
     {
@@ -291,10 +291,10 @@ export const RUNBOOK_ENV_DESCRIPTION = Object.freeze({
       name: 'MODEL',
       value: '{model}',
       description:
-        '--model, then SUBCONSCIOUS_MODEL, then profile MODEL; UNSET or blank uses the first catalog model. A profile or default model missing from a live catalog is replaced by the first live model.',
+        '--model, then PISETU_MODEL, then profile MODEL; UNSET or blank uses the first catalog model. A profile or default model missing from a live catalog is replaced by the first live model.',
     },
     {
-      name: 'SUBCONSCIOUS_MODELS',
+      name: 'PISETU_MODELS',
       value: '{catalog}',
       description:
         'Newline-separated model catalog. Set by the caller, it pins the catalog and skips live discovery; otherwise it is the live catalog.',
@@ -308,26 +308,26 @@ export const RUNBOOK_ENV_DESCRIPTION = Object.freeze({
   ],
   runbook_scripts: [
     {
-      name: 'SUBC_MODEL_IDS',
+      name: 'PISETU_MODEL_IDS',
       value: '{model} then {catalog}',
       description: 'The launch model first, then the catalog, deduplicated.',
     },
     {
-      name: 'SUBC_VISION_MODELS',
+      name: 'PISETU_VISION_MODELS',
       value: 'model IDs',
       description: 'Models that accept images, newline-separated.',
     },
     {
-      name: 'SUBC_TEMPLATE_WORDS',
+      name: 'PISETU_TEMPLATE_WORDS',
       value: 'count',
       description:
         'How many leading argv words came from the argv template; only those may hold {tempFile}.',
     },
     {
-      name: 'SUBC_CODEX_SNAPSHOT_OFF',
+      name: 'PISETU_CODEX_SNAPSHOT_OFF',
       value: '1 or unset',
       description:
-        "Codex only: set when the user's own shell_environment_policy could not be read with certainty, so the codex runbook drops subc's exclude override and turns shell snapshots off.",
+        "Codex only: set when the user's own shell_environment_policy could not be read with certainty, so the codex runbook drops pisetu's exclude override and turns shell snapshots off.",
     },
   ],
   per_harness: { 'claude-code': CLAUDE_PICKER_ENV_DESCRIPTION },
@@ -360,11 +360,11 @@ export function runbookEnv(
     API_KEY: apiKey,
     ...(keyName ? { [keyName]: apiKey } : {}),
     MODEL: model,
-    SUBCONSCIOUS_MODELS: models.join('\n'),
-    SUBC_MODEL_METADATA: JSON.stringify(entries),
+    PISETU_MODELS: models.join('\n'),
+    PISETU_MODEL_METADATA: JSON.stringify(entries),
     ...(claude
       ? {
-          SUBC_CLAUDE_SETTINGS: JSON.stringify(
+          PISETU_CLAUDE_SETTINGS: JSON.stringify(
             claudePickerSettings(models, model),
           ),
         }
@@ -372,15 +372,15 @@ export function runbookEnv(
     PATH: augmentPath(extraDirs, binDir),
   };
   // Recompute internal policy values even when the parent process inherited them.
-  delete env.SUBC_CODEX_USER_EXCLUDES;
-  delete env.SUBC_CODEX_SNAPSHOT_OFF;
+  delete env.PISETU_CODEX_USER_EXCLUDES;
+  delete env.PISETU_CODEX_SNAPSHOT_OFF;
   if (agent.id === CODEX) {
     const user = codexExcludeNames(env, env.HOME);
-    if (user.status === 'unparsable') env.SUBC_CODEX_SNAPSHOT_OFF = '1';
+    if (user.status === 'unparsable') env.PISETU_CODEX_SNAPSHOT_OFF = '1';
     else {
       const names = extraExcludeNames(SNAPSHOT_EXCLUDE_OURS, user.names);
       if (names.length) {
-        env.SUBC_CODEX_USER_EXCLUDES = names
+        env.PISETU_CODEX_USER_EXCLUDES = names
           .map((name) => `,${JSON.stringify(name)}`)
           .join('');
       }
@@ -396,7 +396,7 @@ async function resolvedModelsForLaunch(profile, apiKey, selectedModel) {
     apiKey,
     selectedModel,
     fallbackModels: PACKAGED_MODELS,
-    pinnedModels: process.env.SUBCONSCIOUS_MODELS,
+    pinnedModels: process.env.PISETU_MODELS,
   });
   if (catalog.source === 'public' && apiKey) {
     console.error(`  ${c.dim}${PUBLIC_CATALOG_FALLBACK_MESSAGE}${c.reset}\n`);
@@ -458,7 +458,7 @@ async function runRunbookSetup(agent, argv, profile) {
   }
 
   console.log(
-    `  ${c.dim}Configuring ${c.reset}${c.bold}${agent.name}${c.reset} ${c.dim}for Subconscious (${model})${c.reset}\n`,
+    `  ${c.dim}Configuring ${c.reset}${c.bold}${agent.name}${c.reset} ${c.dim}for Pi Setu (${model})${c.reset}\n`,
   );
   // Setup scripts read no strict-choice setting; only the model list matters.
   const env = resolveInputs(
@@ -506,7 +506,7 @@ async function runSetupAction(agent, parsed, profile) {
   return code;
 }
 
-/** Split `headless PROMPT args...` from the words after subc's own flags. */
+/** Split `headless PROMPT args...` from the words after pisetu's own flags. */
 function headlessParts(rest) {
   const index = headlessPromptIndex(rest);
   return index < 0
@@ -516,7 +516,7 @@ function headlessParts(rest) {
 
 // A prompt of "-" is read from stdin, so the task text never appears in a
 // process list: an agent that kills processes matching a word from its task
-// would otherwise match subc or itself. It is read before anything starts, so
+// would otherwise match pisetu or itself. It is read before anything starts, so
 // a missing prompt launches nothing.
 async function readStdinPrompt(argv, agent) {
   if (argv[headlessPromptIndex(argv)] !== STDIN_PROMPT) return undefined;
@@ -525,7 +525,7 @@ async function readStdinPrompt(argv, agent) {
   // straight back into a visible command line, so refuse instead.
   if (!agent.launch.headless_stdin) {
     throw new Error(
-      `Usage: subc ${agentCommandName(agent)} headless - is not supported: ${agent.name} takes its headless prompt as a command line argument, so the task text would be visible in a process list. Pass the prompt as an argument instead.`,
+      `Usage: pisetu ${agentCommandName(agent)} headless - is not supported: ${agent.name} takes its headless prompt as a command line argument, so the task text would be visible in a process list. Pass the prompt as an argument instead.`,
     );
   }
   const chunks = [];
@@ -533,14 +533,14 @@ async function readStdinPrompt(argv, agent) {
   const prompt = Buffer.concat(chunks).toString('utf8');
   if (!prompt.trim()) {
     throw new Error(
-      `Usage: subc ${agentCommandName(agent)} headless - [args...] needs a prompt on stdin`,
+      `Usage: pisetu ${agentCommandName(agent)} headless - [args...] needs a prompt on stdin`,
     );
   }
   return prompt;
 }
 
 /**
- * Launch a coding agent against Subconscious. `argv` is everything after the
+ * Launch a coding agent against Pi Setu. `argv` is everything after the
  * agent name; unknown flags pass straight through to the underlying CLI.
  */
 export async function runAgent(agent, argv, options = {}) {
@@ -588,9 +588,10 @@ async function launchAgent(agent, argv, profile, headless) {
   const {
     model: requestedModel,
     modelSource,
-    rest: subcRest,
+    rest: pisetuRest,
   } = extractModel(boundary < 0 ? argv : argv.slice(0, boundary), profile);
-  const rest = boundary < 0 ? subcRest : [...subcRest, ...argv.slice(boundary)];
+  const rest =
+    boundary < 0 ? pisetuRest : [...pisetuRest, ...argv.slice(boundary)];
   const apiKey = await requireApiKey(profile, agent);
   if (!apiKey) return 1;
 
@@ -610,7 +611,7 @@ async function launchAgent(agent, argv, profile, headless) {
 
   // Headless stdout belongs to the harness alone.
   (headless ? console.error : console.log)(
-    `  ${c.dim}Launching ${c.reset}${c.bold}${agent.name}${c.reset} ${c.dim}on Subconscious ${c.reset}${c.dim}(${model})${c.reset}\n`,
+    `  ${c.dim}Launching ${c.reset}${c.bold}${agent.name}${c.reset} ${c.dim}on Pi Setu ${c.reset}${c.dim}(${model})${c.reset}\n`,
   );
   const env = runbookEnv(
     apiKey,

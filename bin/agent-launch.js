@@ -209,7 +209,7 @@ function expandArgv(agent, template, env, args, prompt) {
 
 /**
  * Everything needed to start an agent: its argv, env, and stdin. `args` are
- * the words after the agent name with subc's own flags already removed;
+ * the words after the agent name with pisetu's own flags already removed;
  * `prompt` is set for a headless run. `templateWords` counts the leading argv
  * words that came from the template, the only ones a runbook may rewrite.
  */

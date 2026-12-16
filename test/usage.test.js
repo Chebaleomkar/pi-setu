@@ -48,11 +48,8 @@ test('formatCurrency renders signed dollars', () => {
   assert.equal(formatCurrency(-1.2), '-$1.20');
 });
 
-test('shortModelSlug strips subconscious prefix', () => {
-  assert.equal(
-    shortModelSlug('subconscious/glm-5.3-marathon'),
-    'glm-5.3-marathon',
-  );
+test('shortModelSlug strips pisetu prefix', () => {
+  assert.equal(shortModelSlug('pisetu/glm-5.3-marathon'), 'glm-5.3-marathon');
   assert.equal(shortModelSlug('other/model'), 'other/model');
 });
 
@@ -77,9 +74,7 @@ test('formatUsageDisplay renders a credit allowance as a percent', () => {
     },
     credits: { balanceDollars: 47479.24, overageThisPeriodDollars: 0 },
     invoice: null,
-    models: [
-      { slug: 'subconscious/glm-5.3-marathon', consumedToday: 44_500_000 },
-    ],
+    models: [{ slug: 'pisetu/glm-5.3-marathon', consumedToday: 44_500_000 }],
   });
 
   assert.match(output, /6% of daily credit used/);
@@ -146,12 +141,12 @@ test('formatUsageDisplay renders the token meter and models', () => {
     credits: { balanceDollars: 42.5, overageThisPeriodDollars: 0 },
     invoice: null,
     models: [
-      { slug: 'subconscious/tim-qwen3.6-27b', consumedToday: 8_200_000 },
-      { slug: 'subconscious/glm-5.3-marathon', consumedToday: 4_200_000 },
+      { slug: 'pisetu/tim-qwen3.6-27b', consumedToday: 8_200_000 },
+      { slug: 'pisetu/glm-5.3-marathon', consumedToday: 4_200_000 },
     ],
   });
 
-  assert.match(output, /Subconscious Usage/);
+  assert.match(output, /Pi Setu Usage/);
   assert.match(output, /Pro · active/);
   assert.match(output, /62% of daily tokens used/);
   assert.doesNotMatch(output, /12\.4M \/ 20M tokens/);
@@ -176,9 +171,7 @@ test('formatUsageDisplay renders an invoiced org without a wallet', () => {
       periodEnd: '2026-11-01T00:00:00.000Z',
       limitDollars: 5000,
     },
-    models: [
-      { slug: 'subconscious/glm-5.3-marathon', consumedToday: 44_500_000 },
-    ],
+    models: [{ slug: 'pisetu/glm-5.3-marathon', consumedToday: 44_500_000 }],
   });
 
   assert.match(output, /Invoiced monthly \(net 30\)/);

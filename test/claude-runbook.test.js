@@ -7,7 +7,7 @@ import { agentById } from '../bin/agent-data.js';
 import { runbookEnv } from '../bin/agents.js';
 import { launchCommand, runSync } from './helpers/agent-command.js';
 
-const testDir = await fs.mkdtemp(path.join(os.tmpdir(), 'subc-claude-test-'));
+const testDir = await fs.mkdtemp(path.join(os.tmpdir(), 'pisetu-claude-test-'));
 const fakeClaude = path.join(testDir, 'claude');
 
 await fs.writeFile(
@@ -36,29 +36,29 @@ function launchClaude(env, binDir = testDir) {
 
 test('Claude launch disables incompatible claude.ai connectors and the server-side classifier', () => {
   const result = launchClaude({
-    MODEL: 'subconscious/main-model',
+    MODEL: 'pisetu/main-model',
     CLAUDE_CODE_SUBAGENT_MODEL: '',
   });
   assert.equal(result.status, 0, result.stderr);
-  assert.equal(result.stdout, 'false\nsubconscious/main-model\n0');
+  assert.equal(result.stdout, 'false\npisetu/main-model\n0');
 });
 
 test('Claude launch passes an independently configured subagent model', () => {
   const result = launchClaude({
-    MODEL: 'subconscious/main-model',
-    CLAUDE_CODE_SUBAGENT_MODEL: 'subconscious/subagent-model',
+    MODEL: 'pisetu/main-model',
+    CLAUDE_CODE_SUBAGENT_MODEL: 'pisetu/subagent-model',
   });
   assert.equal(result.status, 0, result.stderr);
-  assert.equal(result.stdout, 'false\nsubconscious/subagent-model\n0');
+  assert.equal(result.stdout, 'false\npisetu/subagent-model\n0');
 });
 
 test('an UNSET subagent model follows the launch model', () => {
   const result = launchClaude({
-    MODEL: 'subconscious/main-model',
+    MODEL: 'pisetu/main-model',
     CLAUDE_CODE_SUBAGENT_MODEL: 'UNSET',
   });
   assert.equal(result.status, 0, result.stderr);
-  assert.equal(result.stdout, 'false\nsubconscious/main-model\n0');
+  assert.equal(result.stdout, 'false\npisetu/main-model\n0');
 });
 
 test('Claude launch leaves the Claude config folder up to the user', async () => {
@@ -74,8 +74,8 @@ test('Claude launch leaves the Claude config folder up to the user', async () =>
     PATH: `${configBin}:${process.env.PATH}`,
     GATEWAY_URL: 'https://gateway.example',
     API_KEY: 'sk-test',
-    MODEL: 'subconscious/main-model',
-    SUBC_CONFIG_DIR: path.join(testDir, 'subc-config'),
+    MODEL: 'pisetu/main-model',
+    PISETU_CONFIG_DIR: path.join(testDir, 'pisetu-config'),
   };
 
   const launched = runSync(
@@ -85,7 +85,7 @@ test('Claude launch leaves the Claude config folder up to the user', async () =>
   assert.equal(
     launched.stdout,
     '',
-    'subc must not point Claude Code at a config dir of its own',
+    'pisetu must not point Claude Code at a config dir of its own',
   );
 
   const own = runSync(
@@ -125,15 +125,12 @@ test('Claude launch picker stays inside the live catalog', async () => {
     ].join('\n'),
     { mode: 0o755 },
   );
-  const models = [
-    'subconscious/glm-5.3-marathon',
-    'subconscious/tim-qwen3.6-27b',
-  ];
+  const models = ['pisetu/glm-5.3-marathon', 'pisetu/tim-qwen3.6-27b'];
   const profile = {
     values: {
-      ANTHROPIC_DEFAULT_HAIKU_MODEL: 'subconscious/deepseek-v4-flash-marathon',
-      ANTHROPIC_DEFAULT_FABLE_MODEL: 'subconscious/glm-5.2',
-      ANTHROPIC_CUSTOM_MODEL_OPTION: 'subconscious/glm-5.2',
+      ANTHROPIC_DEFAULT_HAIKU_MODEL: 'pisetu/deepseek-v4-flash-marathon',
+      ANTHROPIC_DEFAULT_FABLE_MODEL: 'pisetu/glm-5.2',
+      ANTHROPIC_CUSTOM_MODEL_OPTION: 'pisetu/glm-5.2',
     },
   };
   const env = runbookEnv(
@@ -149,10 +146,10 @@ test('Claude launch picker stays inside the live catalog', async () => {
   assert.equal(result.status, 0, result.stderr);
   const [opus, sonnet, haiku, fable, custom, settingsJson] =
     result.stdout.split('\n');
-  assert.equal(opus, 'subconscious/glm-5.3-marathon');
-  assert.equal(sonnet, 'subconscious/tim-qwen3.6-27b');
-  assert.equal(haiku, 'subconscious/tim-qwen3.6-27b');
-  assert.equal(fable, 'subconscious/tim-qwen3.6-27b');
+  assert.equal(opus, 'pisetu/glm-5.3-marathon');
+  assert.equal(sonnet, 'pisetu/tim-qwen3.6-27b');
+  assert.equal(haiku, 'pisetu/tim-qwen3.6-27b');
+  assert.equal(fable, 'pisetu/tim-qwen3.6-27b');
   assert.equal(custom, '');
   const settings = JSON.parse(settingsJson);
   assert.deepEqual(settings.availableModels, models);

@@ -1,20 +1,20 @@
-// The Subconscious plugin for OpenCode 2.x, loaded from this directory by the
+// The Pi Setu plugin for OpenCode 2.x, loaded from this directory by the
 // launch config's `plugins` array. OpenCode 2.x requires this format: a
 // default export with an id and a setup function, in a directory, not a
 // single .ts file, and it dropped the v1 hooks the old image-window and
 // compaction plugins used, so neither loaded at all on 2.x.
 //
-// What it does, on every request to a Subconscious model:
+// What it does, on every request to a Pi Setu model:
 //
 // 1. Keep the request at the newest screenshots. The shared window logic in
 //    ../../image-window/window.js puts a text label before every image and
 //    removes the oldest images before upload, at most one more per request.
-//    That keeps Subconscious Cache reusing the rest of the conversation. The
+//    That keeps Pi Setu Cache reusing the rest of the conversation. The
 //    gateway does not trim or label images, so this plugin is the only place
 //    OpenCode's images are trimmed.
 // 2. Compact the session when the request, as sent, is larger than the
 //    threshold in ../size-compaction.js. OpenCode's token-based compaction
-//    rarely fires on Subconscious, so request size is the signal. The size
+//    rarely fires on Pi Setu, so request size is the signal. The size
 //    is the uncompressed size, because the gateway limit applies to the
 //    decompressed body.
 // 3. Compress the request body with zstd or gzip when it is larger than the
@@ -37,7 +37,7 @@ import { shouldCompact } from '../size-compaction.js';
 const compacting = new Set<string>();
 
 export default Plugin.define({
-  id: 'subconscious',
+  id: 'pisetu',
   async setup(ctx) {
     // Fail open: a broken compressor must never break a coding session.
     let compression: ReturnType<typeof createRequestCompression> | undefined;

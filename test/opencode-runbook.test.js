@@ -16,7 +16,9 @@ import {
   setupCommand,
 } from './helpers/agent-command.js';
 
-const testDir = await fs.mkdtemp(path.join(os.tmpdir(), 'subc-opencode-test-'));
+const testDir = await fs.mkdtemp(
+  path.join(os.tmpdir(), 'pisetu-opencode-test-'),
+);
 const fakeOpenCode = path.join(testDir, 'opencode');
 const capturedArgs = path.join(testDir, 'argv.txt');
 await fs.writeFile(
@@ -45,14 +47,14 @@ after(async () => {
   await fs.rm(testDir, { recursive: true, force: true });
 });
 
-test('OpenCode launch replaces the Subconscious catalog on every startup', () => {
+test('OpenCode launch replaces the Pi Setu catalog on every startup', () => {
   const models = [
-    'subconscious/glm-5.2',
-    'subconscious/deepseek-v4.1-flash-marathon',
-    'subconscious/deepseek-v4.1-flash-marathon-other',
-    'subconscious/deepseek-v4-flash-marathon',
-    'subconscious/glm-5.3-marathon',
-    'subconscious/tim-qwen3.6-27b',
+    'pisetu/glm-5.2',
+    'pisetu/deepseek-v4.1-flash-marathon',
+    'pisetu/deepseek-v4.1-flash-marathon-other',
+    'pisetu/deepseek-v4-flash-marathon',
+    'pisetu/glm-5.3-marathon',
+    'pisetu/tim-qwen3.6-27b',
   ];
   const result = runSync(
     launchCommand('opencode', {
@@ -62,7 +64,7 @@ test('OpenCode launch replaces the Subconscious catalog on every startup', () =>
         GATEWAY_URL: 'https://gateway.example',
         API_KEY: 'sk-test',
         MODEL: models[0],
-        SUBCONSCIOUS_MODELS: models.join('\n'),
+        PISETU_MODELS: models.join('\n'),
       },
     }),
   );
@@ -70,7 +72,7 @@ test('OpenCode launch replaces the Subconscious catalog on every startup', () =>
   assert.equal(result.status, 0, result.stderr);
   const config = JSON.parse(result.stdout);
   assert.deepEqual(config.enabled_providers, [OPENCODE_PROVIDER_ID]);
-  assert.deepEqual(config.disabled_providers, ['subconscious-cli']);
+  assert.deepEqual(config.disabled_providers, ['pi-setu-cli']);
   assert.deepEqual(Object.keys(config.provider), [OPENCODE_PROVIDER_ID]);
   assert.equal(
     config.provider[OPENCODE_PROVIDER_ID].name,
@@ -90,24 +92,23 @@ test('OpenCode launch replaces the Subconscious catalog on every startup', () =>
     undefined,
   );
   assert.equal(
-    config.provider[OPENCODE_PROVIDER_ID].models['subconscious/glm-5.2'].name,
+    config.provider[OPENCODE_PROVIDER_ID].models['pisetu/glm-5.2'].name,
     'Glm 5.2',
   );
   assert.equal(
-    config.provider[OPENCODE_PROVIDER_ID].models['subconscious/tim-qwen3.6-27b']
-      .name,
+    config.provider[OPENCODE_PROVIDER_ID].models['pisetu/tim-qwen3.6-27b'].name,
     'Tim Qwen3.6 27B',
   );
   assert.equal(
     config.provider[OPENCODE_PROVIDER_ID].models[
-      'subconscious/deepseek-v4-flash-marathon'
+      'pisetu/deepseek-v4-flash-marathon'
     ].name,
     'Deepseek V4 Flash Marathon',
   );
   for (const [id, model] of Object.entries(
     config.provider[OPENCODE_PROVIDER_ID].models,
   )) {
-    const vision = id === 'subconscious/deepseek-v4.1-flash-marathon';
+    const vision = id === 'pisetu/deepseek-v4.1-flash-marathon';
     assert.equal('attachment' in model, false, id);
     assert.deepEqual(
       model.modalities,
@@ -118,7 +119,7 @@ test('OpenCode launch replaces the Subconscious catalog on every startup', () =>
 });
 
 test('OpenCode enables vision for an explicitly selected model missing from the catalog', () => {
-  const model = 'subconscious/deepseek-v4.1-flash-marathon';
+  const model = 'pisetu/deepseek-v4.1-flash-marathon';
   const result = runSync(
     launchCommand('opencode', {
       env: {
@@ -127,7 +128,7 @@ test('OpenCode enables vision for an explicitly selected model missing from the 
         GATEWAY_URL: 'https://gateway.example',
         API_KEY: 'sk-test',
         MODEL: model,
-        SUBCONSCIOUS_MODELS: 'custom/model',
+        PISETU_MODELS: 'custom/model',
       },
     }),
   );
@@ -140,15 +141,15 @@ test('OpenCode enables vision for an explicitly selected model missing from the 
   );
 });
 
-test('OpenCode uninstall removes only the Subconscious provider left by older setups', async () => {
+test('OpenCode uninstall removes only the Pi Setu provider left by older setups', async () => {
   const home = await fs.mkdtemp(path.join(testDir, 'uninstall-'));
   const file = path.join(home, '.opencode', 'opencode.json');
   await fs.mkdir(path.dirname(file), { recursive: true });
   await fs.writeFile(
     file,
     JSON.stringify({
-      provider: { other: { models: { keep: {} } }, subconscious: {} },
-      model: 'subconscious/subconscious/glm-5.2',
+      provider: { other: { models: { keep: {} } }, pisetu: {} },
+      model: 'pisetu/pisetu/glm-5.2',
     }),
   );
   const result = runSync(
@@ -168,9 +169,9 @@ test('OpenCode uninstall removes the old compaction plugin and env file, and kee
   const plugins = path.join(home, '.config', 'opencode', 'plugins');
   await fs.mkdir(plugins, { recursive: true });
   await fs.mkdir(path.join(home, '.opencode'));
-  await fs.writeFile(path.join(plugins, 'subconscious-compaction.ts'), '');
+  await fs.writeFile(path.join(plugins, 'pisetu-compaction.ts'), '');
   await fs.writeFile(path.join(plugins, 'mine.ts'), '');
-  await fs.writeFile(path.join(home, '.opencode', 'subconscious.env'), '');
+  await fs.writeFile(path.join(home, '.opencode', 'pisetu.env'), '');
   const result = runSync(
     setupCommand('opencode', ['uninstall'], {
       ...process.env,
@@ -185,7 +186,7 @@ test('OpenCode uninstall removes the old compaction plugin and env file, and kee
 
 // The gateway labels a conversation's coding agent from this header; without
 // it, OpenCode conversations show no agent.
-test('OpenCode launch names the client with x-subconscious-client', () => {
+test('OpenCode launch names the client with x-pi-setu-client', () => {
   const result = runSync(
     launchCommand('opencode', {
       env: {
@@ -193,43 +194,37 @@ test('OpenCode launch names the client with x-subconscious-client', () => {
         PATH: `${testDir}:${process.env.PATH}`,
         GATEWAY_URL: 'https://gateway.example',
         API_KEY: 'sk-test',
-        MODEL: 'subconscious/glm-5.3-marathon',
+        MODEL: 'pisetu/glm-5.3-marathon',
       },
     }),
   );
   assert.equal(result.status, 0, result.stderr);
-  const { options } = JSON.parse(result.stdout).provider.subconscious;
-  assert.deepEqual(options.headers, { 'x-subconscious-client': 'opencode' });
+  const { options } = JSON.parse(result.stdout).provider.pisetu;
+  assert.deepEqual(options.headers, { 'x-pi-setu-client': 'opencode' });
   assert.equal(options.baseURL, 'https://gateway.example/v1');
-  assert.equal(options.apiKey, '{env:SUBCONSCIOUS_API_KEY}');
+  assert.equal(options.apiKey, '{env:PISETU_API_KEY}');
 });
 
 test('OpenCode model display names are capitalized from the id', () => {
   assert.equal(
-    opencodeModelDisplayName('subconscious/glm-5.3-marathon'),
+    opencodeModelDisplayName('pisetu/glm-5.3-marathon'),
     'Glm 5.3 Marathon',
   );
   assert.equal(
-    opencodeModelDisplayName('subconscious/tim-qwen3.6-27b'),
+    opencodeModelDisplayName('pisetu/tim-qwen3.6-27b'),
     'Tim Qwen3.6 27B',
   );
   assert.equal(
-    opencodeModelDisplayName('subconscious/deepseek-v4.1-flash-marathon'),
+    opencodeModelDisplayName('pisetu/deepseek-v4.1-flash-marathon'),
     'Deepseek V4.1 Flash Marathon',
   );
-  assert.equal(
-    opencodeModelDisplayName('subconscious/custom-model'),
-    'Custom Model',
-  );
-  assert.equal(
-    opencodeModelDisplayName('subconscious/gpt-oss-20b'),
-    'GPT OSS 20B',
-  );
+  assert.equal(opencodeModelDisplayName('pisetu/custom-model'), 'Custom Model');
+  assert.equal(opencodeModelDisplayName('pisetu/gpt-oss-20b'), 'GPT OSS 20B');
 });
 
 // OpenCode resends every screenshot each turn; the plugin trims the upload to
 // the newest images. Loaded from a directory by path, nothing written.
-test('OpenCode launch loads the Subconscious plugin directory', async () => {
+test('OpenCode launch loads the Pi Setu plugin directory', async () => {
   const result = runSync(
     launchCommand('opencode', {
       env: {
@@ -237,7 +232,7 @@ test('OpenCode launch loads the Subconscious plugin directory', async () => {
         PATH: `${testDir}:${process.env.PATH}`,
         GATEWAY_URL: 'https://gateway.example',
         API_KEY: 'sk-test',
-        MODEL: 'subconscious/deepseek-v4.1-flash-marathon',
+        MODEL: 'pisetu/deepseek-v4.1-flash-marathon',
       },
     }),
   );
@@ -260,7 +255,7 @@ test('OpenCode always launches on a private server', async () => {
     PATH: `${testDir}:${process.env.PATH}`,
     GATEWAY_URL: 'https://gateway.example',
     API_KEY: 'sk-test',
-    MODEL: 'subconscious/glm-5.3-marathon',
+    MODEL: 'pisetu/glm-5.3-marathon',
     CAPTURED_ARGS: capturedArgs,
   };
   const launch = (args, prompt) =>
@@ -276,7 +271,7 @@ test('OpenCode always launches on a private server', async () => {
   assert.deepEqual(await launched([]), ['--standalone']);
   assert.deepEqual(await launched(['--auto']), ['--standalone', '--auto']);
   // The run subcommand takes it after the subcommand word, wherever the word
-  // came from: subc's own headless template or a pass-through argument.
+  // came from: pisetu's own headless template or a pass-through argument.
   assert.deepEqual(await launched([], 'summarize'), ['run', '--standalone']);
   assert.deepEqual(await launched(['run', 'fix it']), [
     'run',
@@ -325,7 +320,7 @@ test('OpenCode whose help lists no --standalone launches bare', async () => {
       PATH: `${dir}:${process.env.PATH}`,
       GATEWAY_URL: 'https://gateway.example',
       API_KEY: 'sk-test',
-      MODEL: 'subconscious/glm-5.3-marathon',
+      MODEL: 'pisetu/glm-5.3-marathon',
       CAPTURED_ARGS: captured,
     };
     const launched = async (args, prompt) => {
@@ -336,7 +331,7 @@ test('OpenCode whose help lists no --standalone launches bare', async () => {
       return (await fs.readFile(captured, 'utf8')).split('\n').slice(0, -1);
     };
 
-    // The TUI and subc's own headless template add no flag the binary
+    // The TUI and pisetu's own headless template add no flag the binary
     // rejects; the headless template carries only the run subcommand.
     assert.deepEqual(await launched([]), []);
     assert.deepEqual(await launched(['--auto']), ['--auto']);
@@ -388,7 +383,7 @@ test('OpenCode whose --help fails launches bare with a warning', async () => {
       PATH: `${dir}:${process.env.PATH}`,
       GATEWAY_URL: 'https://gateway.example',
       API_KEY: 'sk-test',
-      MODEL: 'subconscious/glm-5.3-marathon',
+      MODEL: 'pisetu/glm-5.3-marathon',
       CAPTURED_ARGS: captured,
     };
     const launched = async (args, prompt) => {
@@ -397,16 +392,16 @@ test('OpenCode whose --help fails launches bare with a warning', async () => {
       );
       assert.equal(result.status, 0, result.stderr);
       // The degraded launch says so: the warning names what could not be
-      // asked and what subc did about it.
+      // asked and what pisetu did about it.
       assert.match(
         result.stderr,
-        /subc: could not ask opencode about --standalone/,
+        /pisetu: could not ask opencode about --standalone/,
       );
       return (await fs.readFile(captured, 'utf8')).split('\n').slice(0, -1);
     };
 
-    // Every form that would carry the subc-added flag stays bare and
-    // warns: the TUI, subc's own headless template, a run pass-through.
+    // Every form that would carry the pisetu-added flag stays bare and
+    // warns: the TUI, pisetu's own headless template, a run pass-through.
     assert.deepEqual(await launched([]), []);
     assert.deepEqual(await launched([], 'summarize'), ['run']);
     assert.deepEqual(await launched(['run', 'fix it']), ['run', 'fix it']);
@@ -428,10 +423,10 @@ test('OpenCode whose --help fails launches bare with a warning', async () => {
 });
 
 // OpenCode 2.x sends OPENCODE_API_KEY to opencode.ai as the key for its own
-// models, so the Subconscious key must reach OpenCode under no other name
-// than SUBCONSCIOUS_API_KEY, which only the Subconscious provider reads.
-test('OpenCode gets the key only as SUBCONSCIOUS_API_KEY', async () => {
-  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'subc-opencode-env-'));
+// models, so the Pi Setu key must reach OpenCode under no other name
+// than PISETU_API_KEY, which only the Pi Setu provider reads.
+test('OpenCode gets the key only as PISETU_API_KEY', async () => {
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'pisetu-opencode-env-'));
   try {
     await fs.writeFile(
       path.join(dir, 'opencode'),
@@ -442,26 +437,26 @@ test('OpenCode gets the key only as SUBCONSCIOUS_API_KEY', async () => {
         '  else echo "$1=other"; fi\n' +
         '}\n' +
         `show OPENCODE_API_KEY "\${OPENCODE_API_KEY-unset}"\n` +
-        `show SUBC_OPENCODE_API_KEY "\${SUBC_OPENCODE_API_KEY-unset}"\n` +
-        `show SUBCONSCIOUS_API_KEY "\${SUBCONSCIOUS_API_KEY-unset}"\n`,
+        `show PISETU_OPENCODE_API_KEY "\${PISETU_OPENCODE_API_KEY-unset}"\n` +
+        `show PISETU_API_KEY "\${PISETU_API_KEY-unset}"\n`,
       { mode: 0o755 },
     );
-    const key = 'sk-subc-test-key';
+    const key = 'sk-pisetu-test-key';
     const env = {
       ...runbookEnv(
         key,
-        'subconscious/glm-5.3-marathon',
+        'pisetu/glm-5.3-marathon',
         dir,
         { values: {} },
         agentById('opencode'),
-        ['subconscious/glm-5.3-marathon'],
+        ['pisetu/glm-5.3-marathon'],
       ),
       PATH: `${dir}:${process.env.PATH}`,
       EXPECTED_KEY: key,
     };
     // A real launch env carries the agent's own key name, and the user's
     // own opencode.ai key when the shell exports one.
-    assert.equal(env.SUBC_OPENCODE_API_KEY, key);
+    assert.equal(env.PISETU_OPENCODE_API_KEY, key);
     env.OPENCODE_API_KEY = 'opencode-ai-key';
 
     for (const prompt of [undefined, 'summarize']) {
@@ -469,8 +464,8 @@ test('OpenCode gets the key only as SUBCONSCIOUS_API_KEY', async () => {
       assert.equal(result.status, 0, result.stderr);
       assert.deepEqual(result.stdout.trim().split('\n'), [
         'OPENCODE_API_KEY=unset',
-        'SUBC_OPENCODE_API_KEY=unset',
-        'SUBCONSCIOUS_API_KEY=key',
+        'PISETU_OPENCODE_API_KEY=unset',
+        'PISETU_API_KEY=key',
       ]);
     }
   } finally {
@@ -481,7 +476,7 @@ test('OpenCode gets the key only as SUBCONSCIOUS_API_KEY', async () => {
 test('the OpenCode key setting is not OPENCODE_API_KEY, from the env or the profile', async () => {
   const opencode = agentById('opencode');
   const previous = process.env.OPENCODE_API_KEY;
-  // A user's own opencode.ai key in the shell is not a Subconscious key.
+  // A user's own opencode.ai key in the shell is not a Pi Setu key.
   process.env.OPENCODE_API_KEY = 'opencode-ai-key';
   const keyFor = async (values) =>
     (
@@ -492,7 +487,10 @@ test('the OpenCode key setting is not OPENCODE_API_KEY, from the env or the prof
     ).key;
   try {
     assert.equal(await keyFor({ OPENCODE_API_KEY: 'old-key' }), 'shared');
-    assert.equal(await keyFor({ SUBC_OPENCODE_API_KEY: 'new-key' }), 'new-key');
+    assert.equal(
+      await keyFor({ PISETU_OPENCODE_API_KEY: 'new-key' }),
+      'new-key',
+    );
   } finally {
     if (previous === undefined) delete process.env.OPENCODE_API_KEY;
     else process.env.OPENCODE_API_KEY = previous;

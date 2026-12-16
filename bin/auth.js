@@ -1,16 +1,16 @@
 /**
- * Authentication + credential storage for the Subconscious CLI.
+ * Authentication + credential storage for the Pi Setu CLI.
  *
  * Login flow (device code):
  *  1. CLI asks the platform for a device code and a short user code.
  *  2. Opens {platformUrl}/cli/device?code=... in any browser.
  *  3. Polls the platform until the signed-in browser approves the code.
  *  4. The platform mints a new key for this machine. It is saved to the macOS
- *     Keychain, or to the 0600 ~/.subconscious/config.json where there is
+ *     Keychain, or to the 0600 ~/.pisetu/config.json where there is
  *     no Keychain, and the runbook profile is created without it.
  *
- * Override SUBCONSCIOUS_URL env var for local development
- * (e.g. http://localhost:3000). Production defaults to platform.subconscious.dev.
+ * Override PISETU_URL env var for local development
+ * (e.g. http://localhost:3000). Production defaults to console.inference.paytm.com.
  */
 
 import { exec } from 'node:child_process';
@@ -35,8 +35,7 @@ import { openWindowsBrowser } from './windows/process.js';
 
 function configDir() {
   return (
-    process.env.SUBC_CONFIG_DIR?.trim() ||
-    path.join(os.homedir(), '.subconscious')
+    process.env.PISETU_CONFIG_DIR?.trim() || path.join(os.homedir(), '.pisetu')
   );
 }
 
@@ -45,14 +44,14 @@ function configFile() {
 }
 
 function legacyConfigFile() {
-  if (process.env.SUBC_CONFIG_DIR?.trim()) return null;
-  return path.join(os.homedir(), '.subcon', 'config.json');
+  if (process.env.PISETU_CONFIG_DIR?.trim()) return null;
+  return path.join(os.homedir(), '.pisetu-legacy', 'config.json');
 }
-// Defaults to the platform host. Developers set SUBCONSCIOUS_URL for local dev.
-export const DEFAULT_PLATFORM_URL = 'https://platform.subconscious.dev';
+// Defaults to the platform host. Developers set PISETU_URL for local dev.
+export const DEFAULT_PLATFORM_URL = 'https://console.inference.paytm.com';
 
 export function getPlatformUrl(profile) {
-  const fromEnv = process.env.SUBCONSCIOUS_URL?.trim();
+  const fromEnv = process.env.PISETU_URL?.trim();
   if (fromEnv) return fromEnv.replace(/\/$/, '');
   const fromProfile = profile?.values?.PLATFORM_URL?.trim();
   if (fromProfile) return fromProfile.replace(/\/$/, '');
@@ -89,8 +88,8 @@ export async function getApiKey(
   profile,
   { credentialStore = defaultCredentialStore() } = {},
 ) {
-  const envKey = process.env.SUBCONSCIOUS_API_KEY?.trim();
-  if (envKey) return { key: envKey, source: 'SUBCONSCIOUS_API_KEY env var' };
+  const envKey = process.env.PISETU_API_KEY?.trim();
+  if (envKey) return { key: envKey, source: 'PISETU_API_KEY env var' };
 
   const profileKey = profile?.values?.API_KEY?.trim();
   if (profileKey) return { key: profileKey, source: profile.path };
@@ -102,10 +101,10 @@ export async function getApiKey(
   if (profileName !== DEFAULT_PROFILE) return null;
 
   const config = await loadConfig();
-  if (config.subconscious_api_key) {
+  if (config.pisetu_api_key) {
     return {
-      key: config.subconscious_api_key,
-      source: '~/.subconscious/config.json',
+      key: config.pisetu_api_key,
+      source: '~/.pisetu/config.json',
     };
   }
   return null;
@@ -204,7 +203,7 @@ function printDeviceInstructions(platformUrl, userCode) {
 
 function printLoginFallback() {
   console.error(
-    `  ${c.dim}You can also copy an API key from the dashboard and run${c.reset} ${c.cyan}subc update-key <your-api-key>${c.reset}${c.dim}, which needs no network.${c.reset}`,
+    `  ${c.dim}You can also copy an API key from the dashboard and run${c.reset} ${c.cyan}pisetu update-key <your-api-key>${c.reset}${c.dim}, which needs no network.${c.reset}`,
   );
 }
 
@@ -234,8 +233,8 @@ async function saveLoginKey(profileName, token, credentialStore) {
   if (await credentialStore.write(profileName, token)) {
     if (profileName === DEFAULT_PROFILE) {
       const config = await loadConfig();
-      if (config.subconscious_api_key) {
-        delete config.subconscious_api_key;
+      if (config.pisetu_api_key) {
+        delete config.pisetu_api_key;
         await saveConfig(config);
       }
     }
@@ -244,7 +243,7 @@ async function saveLoginKey(profileName, token, credentialStore) {
   }
   if (profileName === DEFAULT_PROFILE) {
     const config = await loadConfig();
-    config.subconscious_api_key = token;
+    config.pisetu_api_key = token;
     await saveConfig(config);
   }
   return { profile: await ensureProfile(profileName, token), storedIn: null };
@@ -261,7 +260,7 @@ function printKeyLocation(profileName, storedIn, credentialStore) {
     );
   }
   if (profileName === DEFAULT_PROFILE) {
-    console.log(`  ${c.dim}Saved to ~/.subconscious/config.json${c.reset}`);
+    console.log(`  ${c.dim}Saved to ~/.pisetu/config.json${c.reset}`);
   }
 }
 
@@ -301,8 +300,8 @@ export async function loginCommand(_argv = [], options = {}) {
     const profile = await ensureProfile(profileName, existing.key);
     const logout =
       profileName === DEFAULT_PROFILE
-        ? 'subc logout'
-        : `subc --profile ${profileName} logout`;
+        ? 'pisetu logout'
+        : `pisetu --profile ${profileName} logout`;
     const masked = `${existing.key.slice(0, 8)}...${existing.key.slice(-4)}`;
     console.log(`\n${c.yellow}Already logged in.${c.reset}`);
     console.log(`  Key: ${c.dim}${masked}${c.reset}`);
@@ -315,7 +314,7 @@ export async function loginCommand(_argv = [], options = {}) {
 
   console.log();
   console.log(
-    `  ${c.magenta}${c.bold}Subconscious${c.reset} ${c.dim}— CLI Login${c.reset}`,
+    `  ${c.magenta}${c.bold}Pi Setu${c.reset} ${c.dim}— CLI Login${c.reset}`,
   );
   console.log();
 
@@ -380,10 +379,10 @@ export async function loginCommand(_argv = [], options = {}) {
         );
         console.log(`  ${c.dim}Runbook profile: ${profile.path}${c.reset}`);
         console.log(
-          `  ${c.dim}Launch a terminal agent with ${c.reset}${c.cyan}subc claude${c.reset}${c.dim}, or set up VS Code Copilot with ${c.reset}${c.cyan}subc copilot install${c.reset}${c.dim}.${c.reset}`,
+          `  ${c.dim}Launch a terminal agent with ${c.reset}${c.cyan}pisetu claude${c.reset}${c.dim}, or set up VS Code Copilot with ${c.reset}${c.cyan}pisetu copilot install${c.reset}${c.dim}.${c.reset}`,
         );
         console.log(
-          `  ${c.dim}Pi needs ${c.reset}${c.cyan}subc pi install${c.reset}${c.dim} first. List profiles with ${c.reset}${c.cyan}subc config${c.reset}${c.dim}.${c.reset}`,
+          `  ${c.dim}Pi needs ${c.reset}${c.cyan}pisetu pi install${c.reset}${c.dim} first. List profiles with ${c.reset}${c.cyan}pisetu config${c.reset}${c.dim}.${c.reset}`,
         );
         console.log();
         return;
@@ -413,7 +412,7 @@ export async function loginCommand(_argv = [], options = {}) {
 
 export async function updateApiKeyCommand(argv = [], options = {}) {
   if (argv.length !== 1 || !argv[0]?.trim()) {
-    throw new Error('Usage: subc update-key <api-key>');
+    throw new Error('Usage: pisetu update-key <api-key>');
   }
 
   const key = argv[0].trim();
@@ -431,9 +430,9 @@ export async function updateApiKeyCommand(argv = [], options = {}) {
   console.log(`  ${c.dim}Profile: ${profile.path}${c.reset}`);
   console.log(`  ${c.dim}Key:     ${masked}${c.reset}`);
   printKeyLocation(profileName, storedIn, credentialStore);
-  if (process.env.SUBCONSCIOUS_API_KEY?.trim()) {
+  if (process.env.PISETU_API_KEY?.trim()) {
     console.log(
-      `\n  ${c.yellow}SUBCONSCIOUS_API_KEY is set and will override this saved key.${c.reset}`,
+      `\n  ${c.yellow}PISETU_API_KEY is set and will override this saved key.${c.reset}`,
     );
   }
   console.log();
@@ -441,7 +440,7 @@ export async function updateApiKeyCommand(argv = [], options = {}) {
 
 /**
  * Asks the platform to revoke a saved key before logout forgets it. Only keys
- * minted by `subc login` are revoked; the platform leaves any other key alone.
+ * minted by `pisetu login` are revoked; the platform leaves any other key alone.
  * @returns {Promise<'revoked' | 'already_revoked' | 'not_cli_key' | {failed: string}>}
  */
 async function revokeSavedKey(platformUrl, key, fetchImpl) {
@@ -465,7 +464,7 @@ function printRevocation(revocation, platformUrl) {
     console.log(`  ${c.green}✓${c.reset} Revoked this machine's login key.`);
   } else if (revocation === 'not_cli_key') {
     console.log(
-      `  ${c.dim}This key was not created by subc login, so it stays active. Manage it at ${platformUrl}/api-keys.${c.reset}`,
+      `  ${c.dim}This key was not created by pisetu login, so it stays active. Manage it at ${platformUrl}/api-keys.${c.reset}`,
     );
   } else if (revocation?.failed) {
     console.log(
@@ -480,7 +479,7 @@ async function savedKey(profile, profileName, credentialStore, config) {
   if (fromProfile) return fromProfile;
   const fromStore = await credentialStore.read(profileName);
   if (fromStore) return fromStore;
-  return profileName === DEFAULT_PROFILE ? config.subconscious_api_key : null;
+  return profileName === DEFAULT_PROFILE ? config.pisetu_api_key : null;
 }
 
 export async function logoutCommand(_argv = [], options = {}) {
@@ -505,7 +504,7 @@ export async function logoutCommand(_argv = [], options = {}) {
   const clearedStore = await credentialStore.remove(profileName);
   const clearedProfile = await clearProfileApiKey(profileName);
   const clearSavedConfig =
-    profileName === DEFAULT_PROFILE && config.subconscious_api_key;
+    profileName === DEFAULT_PROFILE && config.pisetu_api_key;
 
   if (!clearSavedConfig && !clearedProfile && !clearedStore) {
     console.log(`\n  ${c.dim}Not logged in.${c.reset}\n`);
@@ -513,7 +512,7 @@ export async function logoutCommand(_argv = [], options = {}) {
   }
 
   if (clearSavedConfig) {
-    delete config.subconscious_api_key;
+    delete config.pisetu_api_key;
     await saveConfig(config);
   }
 
@@ -534,7 +533,7 @@ export async function whoamiCommand(_argv = [], options = {}) {
   if (!auth) {
     console.log(`\n  ${c.dim}Not logged in.${c.reset}`);
     console.log(
-      `  Run ${c.cyan}subc ${profileFlag}login${c.reset} to get started.\n`,
+      `  Run ${c.cyan}pisetu ${profileFlag}login${c.reset} to get started.\n`,
     );
     return;
   }
@@ -573,7 +572,7 @@ export async function whoamiCommand(_argv = [], options = {}) {
       console.log(`  ${c.dim}Source: ${source}${c.reset}`);
       console.log();
       console.log(
-        `  Run ${c.cyan}subc ${profileFlag}logout${c.reset} then ${c.cyan}subc ${profileFlag}login${c.reset} to re-authenticate.`,
+        `  Run ${c.cyan}pisetu ${profileFlag}logout${c.reset} then ${c.cyan}pisetu ${profileFlag}login${c.reset} to re-authenticate.`,
       );
     } else {
       // Only a 401 means the key was rejected. A 5xx or 429 says nothing

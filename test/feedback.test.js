@@ -108,7 +108,7 @@ test('buildFeedbackPayload defaults the subject and drops empty context', () => 
 });
 
 test('loadFeedbackImages includes a JPEG and omits images when none were given', async () => {
-  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'subc-feedback-'));
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'pisetu-feedback-'));
   const file = path.join(dir, 'shot.jpg');
   await fs.writeFile(file, Buffer.from([0xff, 0xd8, 0xff, 0x00]));
   const attachments = await loadFeedbackImages([file]);

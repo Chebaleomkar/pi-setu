@@ -38,7 +38,7 @@ const FAKE_STORE = (file, { writable = true } = {}) => `
 
 async function runScript(dir, body) {
   const child = spawn(process.execPath, ['--input-type=module', '-e', body], {
-    env: { ...process.env, SUBC_CONFIG_DIR: dir, SUBCONSCIOUS_API_KEY: '' },
+    env: { ...process.env, PISETU_CONFIG_DIR: dir, PISETU_API_KEY: '' },
   });
   let stdout = '';
   let stderr = '';
@@ -81,7 +81,7 @@ async function profileText(dir) {
 }
 
 test('login stores the key in the Keychain, not in config.json or the profile', async () => {
-  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'subc-kc-'));
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'pisetu-kc-'));
   const store = path.join(dir, 'fake-keychain.json');
   const result = await runScript(
     dir,
@@ -96,7 +96,7 @@ test('login stores the key in the Keychain, not in config.json or the profile', 
   assert.equal(result.code, 0, result.stderr);
   assert.deepEqual(await readJson(store), { default: 'sk-gw-new12345.k' });
   assert.equal(
-    (await readJson(path.join(dir, 'config.json'))).subconscious_api_key,
+    (await readJson(path.join(dir, 'config.json'))).pisetu_api_key,
     undefined,
   );
   assert.ok(!(await profileText(dir)).includes('sk-gw-new12345.k'));
@@ -109,7 +109,7 @@ test('login stores the key in the Keychain, not in config.json or the profile', 
 });
 
 test('login falls back to the 0600 config file when the Keychain refuses the write', async () => {
-  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'subc-kc-fb-'));
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'pisetu-kc-fb-'));
   const store = path.join(dir, 'fake-keychain.json');
   const result = await runScript(
     dir,
@@ -120,10 +120,7 @@ test('login falls back to the 0600 config file when the Keychain refuses the wri
   );
   assert.equal(result.code, 0, result.stderr);
   const configFile = path.join(dir, 'config.json');
-  assert.equal(
-    (await readJson(configFile)).subconscious_api_key,
-    'sk-gw-file1234.k',
-  );
+  assert.equal((await readJson(configFile)).pisetu_api_key, 'sk-gw-file1234.k');
   // POSIX permission bits do not exist on Windows.
   if (process.platform !== 'win32') {
     assert.equal((await fs.stat(configFile)).mode & 0o777, 0o600);
@@ -133,7 +130,7 @@ test('login falls back to the 0600 config file when the Keychain refuses the wri
 });
 
 test('login replaces a stored key the platform rejects with 401', async () => {
-  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'subc-kc-401-'));
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'pisetu-kc-401-'));
   const store = path.join(dir, 'fake-keychain.json');
   await fs.writeFile(store, JSON.stringify({ default: 'sk-gw-revoked1.k' }));
   const result = await runScript(
@@ -150,7 +147,7 @@ test('login replaces a stored key the platform rejects with 401', async () => {
 });
 
 test('login keeps a stored key the platform still accepts', async () => {
-  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'subc-kc-ok-'));
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'pisetu-kc-ok-'));
   const store = path.join(dir, 'fake-keychain.json');
   await fs.writeFile(store, JSON.stringify({ default: 'sk-gw-current1.k' }));
   const result = await runScript(
@@ -175,14 +172,14 @@ const logoutFetch = (status, body = { revoked: true }) => `
 `;
 
 async function logoutWith(fetchSource) {
-  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'subc-kc-out-'));
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'pisetu-kc-out-'));
   const store = path.join(dir, 'fake-keychain.json');
   await fs.writeFile(store, JSON.stringify({ default: 'sk-gw-current1.k' }));
   const result = await runScript(
     dir,
     `${FAKE_STORE(store)}
     import { logoutCommand } from ${JSON.stringify(authModule)};
-    process.env.SUBCONSCIOUS_URL = 'https://platform.test';
+    process.env.PISETU_URL = 'https://platform.test';
     await logoutCommand([], { profileName: 'default', credentialStore, fetchImpl: ${fetchSource} });
     console.log('CALLS=' + JSON.stringify(globalThis.logoutCalls ?? []));
   `,
@@ -218,13 +215,16 @@ test('logout still clears the Keychain when the revoke fails', async () => {
   assert.match(result.stdout, /https:\/\/platform.test\/api-keys/);
 });
 
-test('logout says a key not made by subc login stays active', async () => {
+test('logout says a key not made by pisetu login stays active', async () => {
   const result = await logoutWith(
     logoutFetch(409, { revoked: false, error: 'not_cli_key' }),
   );
   assert.equal(result.code, 0, result.stderr);
   assert.deepEqual(result.keychain, {});
-  assert.match(result.stdout, /not created by subc login, so it stays active/);
+  assert.match(
+    result.stdout,
+    /not created by pisetu login, so it stays active/,
+  );
 });
 
 test('logout reports a platform error without claiming a revoke', async () => {
@@ -236,7 +236,7 @@ test('logout reports a platform error without claiming a revoke', async () => {
 });
 
 test('update-key stores a pasted key in the Keychain too', async () => {
-  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'subc-kc-paste-'));
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'pisetu-kc-paste-'));
   const store = path.join(dir, 'fake-keychain.json');
   const result = await runScript(
     dir,
@@ -248,7 +248,7 @@ test('update-key stores a pasted key in the Keychain too', async () => {
   assert.equal(result.code, 0, result.stderr);
   assert.deepEqual(await readJson(store), { default: 'sk-gw-pasted12.k' });
   assert.equal(
-    (await readJson(path.join(dir, 'config.json'))).subconscious_api_key,
+    (await readJson(path.join(dir, 'config.json'))).pisetu_api_key,
     undefined,
   );
   await fs.rm(dir, { recursive: true, force: true });

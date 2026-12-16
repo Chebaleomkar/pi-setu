@@ -1,8 +1,8 @@
 /**
- * Self-update for the Subconscious CLI (`subc upgrade`).
+ * Self-update for the Pi Setu CLI (`pisetu upgrade`).
  *
- *   subc upgrade           Interactive confirm, then install @latest
- *   subc upgrade --latest  Skip the prompt and install @latest
+ *   pisetu upgrade           Interactive confirm, then install @latest
+ *   pisetu upgrade --latest  Skip the prompt and install @latest
  */
 
 import { spawn } from 'node:child_process';
@@ -18,7 +18,7 @@ import {
 } from './update-check.js';
 import { runWindows } from './windows/process.js';
 
-export const PACKAGE_NAME = 'subconscious-cli';
+export const PACKAGE_NAME = 'pi-setu-cli';
 export const MIN_LOGIN_VERSION = '4.0';
 
 export function parseUpgradeArgs(argv = []) {
@@ -26,7 +26,7 @@ export function parseUpgradeArgs(argv = []) {
   const unknown = argv.filter((arg) => arg !== '--latest');
   if (unknown.length) {
     throw new Error(
-      `Unknown argument: ${unknown[0]}\nUsage: subc upgrade [--latest]`,
+      `Unknown argument: ${unknown[0]}\nUsage: pisetu upgrade [--latest]`,
     );
   }
   return { latest };
@@ -68,7 +68,7 @@ export function printLoginUpgradeWarning() {
   );
   console.error(`  This login URL is no longer available (404).`);
   console.error();
-  console.error(`  Run ${c.cyan}subc upgrade --latest${c.reset}`);
+  console.error(`  Run ${c.cyan}pisetu upgrade --latest${c.reset}`);
   console.error();
 }
 
@@ -169,7 +169,7 @@ export async function installLatest(options = {}) {
   }
 
   console.log(
-    `\n  ${c.green}${c.bold}✓ Upgraded.${c.reset} Re-run ${c.cyan}subc login${c.reset} if you were signing in.\n`,
+    `\n  ${c.green}${c.bold}✓ Upgraded.${c.reset} Re-run ${c.cyan}pisetu login${c.reset} if you were signing in.\n`,
   );
   return true;
 }
@@ -187,7 +187,7 @@ export async function upgradeCommand(argv = [], options = {}) {
         `\n  ${c.yellow}Do you want to upgrade?${c.reset} requires a TTY.`,
       );
       console.error(
-        `  Run ${c.cyan}subc upgrade --latest${c.reset} instead.\n`,
+        `  Run ${c.cyan}pisetu upgrade --latest${c.reset} instead.\n`,
       );
       process.exitCode = 1;
       return;

@@ -3,13 +3,13 @@
 import fs from 'node:fs/promises';
 import { pathToFileURL } from 'node:url';
 
-export const ISSUE_TITLE = 'Go vulnerabilities in subconscious-cli';
+export const ISSUE_TITLE = 'Go vulnerabilities in pi-setu-cli';
 export const LABELS = ['bug', 'help wanted'];
 export const CLEAN_COMMENT =
   'Daily govulncheck is clean for the published tag and main.';
 
 const WELCOME =
-  'A daily govulncheck found called vulnerabilities in subconscious-cli. Pull requests that fix the published tag or main are welcome.';
+  'A daily govulncheck found called vulnerabilities in pi-setu-cli. Pull requests that fix the published tag or main are welcome.';
 
 export function parseJsonValues(text) {
   const values = [];
@@ -102,7 +102,7 @@ export function renderBody({
   return [
     WELCOME,
     '',
-    `## Published subconscious-cli@${publishedVersion}`,
+    `## Published pi-setu-cli@${publishedVersion}`,
     '',
     findingLines(publishedFindings),
     '',
@@ -167,7 +167,7 @@ export function githubClient({ token, repo, fetchImpl = fetch }) {
       headers: {
         Accept: 'application/vnd.github+json',
         Authorization: `Bearer ${token}`,
-        'User-Agent': 'subconscious-cli-govulncheck',
+        'User-Agent': 'pi-setu-cli-govulncheck',
         'X-GitHub-Api-Version': '2022-11-28',
         ...(body ? { 'Content-Type': 'application/json' } : {}),
       },

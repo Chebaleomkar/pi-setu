@@ -48,7 +48,7 @@ test('each harness is its agent file, with references resolved', () => {
   );
   assert.deepEqual(
     [...new Set(unresolved)],
-    ['SUBC_CLAUDE_SETTINGS', 'SUBC_CODEX_USER_EXCLUDES'],
+    ['PISETU_CLAUDE_SETTINGS', 'PISETU_CODEX_USER_EXCLUDES'],
   );
   assert.doesNotMatch(text, /\{package\}/);
   assert.doesNotMatch(text, new RegExp(ROOT.replaceAll('\\', '\\\\')));
@@ -78,7 +78,7 @@ test('the OpenCode config entry is the document the launch builds', () => {
   const entry = manifest.harnesses.opencode.config.find(
     (item) => item.name === 'OPENCODE_CONFIG_CONTENT',
   );
-  const provider = entry.value.provider.subconscious;
+  const provider = entry.value.provider.pisetu;
   assert.deepEqual(provider.models['<id>'].limit, {
     context: 5000000,
     output: 65536,
@@ -99,10 +99,16 @@ test('the fields bench-runner reads are present for every harness', () => {
     const { compaction, mcp } = harness.capabilities;
     assert.ok(['on', 'unknown'].includes(compaction.default), id);
     for (const mode of ['on', 'off', 'threshold']) {
-      for (const field of ['set_by_subc', 'kind', 'name', 'value', 'verified'])
+      for (const field of [
+        'set_by_pisetu',
+        'kind',
+        'name',
+        'value',
+        'verified',
+      ])
         assert.ok(field in compaction[mode], `${id}.${mode}.${field}`);
     }
-    assert.equal(typeof mcp.configured_by_subc, 'boolean', id);
+    assert.equal(typeof mcp.configured_by_pisetu, 'boolean', id);
   }
   assert.deepEqual(manifest.harnesses.codex.launch.resume, [
     'resume',
@@ -162,5 +168,5 @@ test('harness-manifest rejects unknown arguments and prints help', () => {
   assert.match(bad.stderr, /Unknown argument: --yaml/);
   const help = runCli(['harness-manifest', 'help']);
   assert.equal(help.status, 0);
-  assert.match(help.stdout, /subc harness-manifest \[--json\]/);
+  assert.match(help.stdout, /pisetu harness-manifest \[--json\]/);
 });

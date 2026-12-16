@@ -29,12 +29,12 @@ import {
 const env = {
   GATEWAY_URL: 'https://gateway.example/v1/',
   API_KEY: 'sk-test',
-  MODEL: 'subconscious/glm-5.2',
-  SUBCONSCIOUS_MODELS: 'subconscious/glm-5.2\ncustom/model',
+  MODEL: 'pisetu/glm-5.2',
+  PISETU_MODELS: 'pisetu/glm-5.2\ncustom/model',
   // The codex launch reads the user's own config.toml under the codex home
   // and the home layer; isolated ones keep the tests off the real ~/.codex.
-  CODEX_HOME: await fs.mkdtemp(path.join(os.tmpdir(), 'subc-win-codex-')),
-  HOME: await fs.mkdtemp(path.join(os.tmpdir(), 'subc-win-home-')),
+  CODEX_HOME: await fs.mkdtemp(path.join(os.tmpdir(), 'pisetu-win-codex-')),
+  HOME: await fs.mkdtemp(path.join(os.tmpdir(), 'pisetu-win-home-')),
 };
 after(async () => {
   await fs.rm(env.CODEX_HOME, { recursive: true, force: true });
@@ -46,7 +46,7 @@ const quiet = () => {};
 const isWindows = process.platform === 'win32';
 
 async function temporary(t) {
-  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'subc-windows-test-'));
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'pisetu-windows-test-'));
   t.after(() => fs.rm(dir, { recursive: true, force: true }));
   return dir;
 }
@@ -269,13 +269,16 @@ test('Windows editors preserve paths and wait for VS Code', () => {
 
 test('PowerShell dynamic data stays in environment rather than executable source', () => {
   const spec = powershellCommand(
-    'Start-Process -FilePath $env:SUBC_BROWSER_URL',
-    { SUBC_BROWSER_URL: 'https://example.test/?a=1&b=%PATH%' },
+    'Start-Process -FilePath $env:PISETU_BROWSER_URL',
+    { PISETU_BROWSER_URL: 'https://example.test/?a=1&b=%PATH%' },
   );
   const source = Buffer.from(spec.args.at(-1), 'base64').toString('utf16le');
-  assert.equal(source, 'Start-Process -FilePath $env:SUBC_BROWSER_URL');
+  assert.equal(source, 'Start-Process -FilePath $env:PISETU_BROWSER_URL');
   assert.doesNotMatch(source, /example\.test/);
-  assert.equal(spec.env.SUBC_BROWSER_URL, 'https://example.test/?a=1&b=%PATH%');
+  assert.equal(
+    spec.env.PISETU_BROWSER_URL,
+    'https://example.test/?a=1&b=%PATH%',
+  );
 });
 
 test('native child status is preserved and signal listeners are removed', async () => {
@@ -288,7 +291,7 @@ test('native child status is preserved and signal listeners are removed', async 
   );
   assert.equal(process.listenerCount('SIGINT'), before);
   await assert.rejects(
-    runWindows('subc-definitely-missing-executable', []),
+    runWindows('pisetu-definitely-missing-executable', []),
     /Could not find/,
   );
   assert.equal(process.listenerCount('SIGINT'), before);
@@ -311,7 +314,7 @@ test('Windows Claude launch retains model, subagent and picker settings', async 
       CLAUDE_CODE_SUBAGENT_MODEL: 'UNSET',
       MAX_CONCURRENT_SUBAGENTS: '6',
       MAX_SUBAGENT_SPAWN_DEPTH: '2',
-      SUBC_CLAUDE_SETTINGS: '{"availableModels":[]}',
+      PISETU_CLAUDE_SETTINGS: '{"availableModels":[]}',
     },
   );
   assert.equal(launch.command, 'claude');
@@ -382,7 +385,7 @@ test('Codex uses a temporary catalog, native argv and opt-in external tools/suba
   assert.equal(catalog.models.length, 2);
   assert.equal(catalog.models[0].context_window, 2000000);
   assert.equal(catalog.models[0].auto_compact_token_limit, 1800000);
-  assert.equal(spec.env.SUBCONSCIOUS_API_KEY, 'sk-test');
+  assert.equal(spec.env.PISETU_API_KEY, 'sk-test');
   assert.equal(await executeWindowsLaunch(spec, async () => 19), 19);
   await assert.rejects(fs.access(catalogPath));
   const external = await windowsLaunch('codex', ['--external-tools'], env, {
@@ -400,24 +403,29 @@ test('Codex uses a temporary catalog, native argv and opt-in external tools/suba
 
 test('Codex on Windows keeps the gateway key out of shell snapshots', async (t) => {
   // Parity with the runbook launch (openai/codex#30971): the exclude list
-  // names every variable subc itself gives the gateway key, and only
-  // SUBCONSCIOUS_API_KEY reaches the process.
+  // names every variable pisetu itself gives the gateway key, and only
+  // PISETU_API_KEY reaches the process.
   const root = await temporary(t);
   const spec = await windowsLaunch(
     'codex',
     [],
-    { ...env, CODEX_API_KEY: 'sk-test', SUBC_API_KEY: 'sk-test' },
+    {
+      ...env,
+      CODEX_API_KEY: 'sk-test',
+      PISETU_API_KEY: 'sk-test',
+      PI_SETU_API_KEY: 'sk-test',
+    },
     { tempRoot: root },
   );
   t.after(spec.cleanup);
   assert.ok(
     spec.args.includes(
-      'shell_environment_policy.exclude=["SUBCONSCIOUS_API_KEY","CODEX_API_KEY","API_KEY","SUBC_API_KEY"]',
+      'shell_environment_policy.exclude=["PISETU_API_KEY","CODEX_API_KEY","API_KEY","PI_SETU_API_KEY"]',
     ),
     spec.args.join(' '),
   );
-  assert.equal(spec.env.SUBCONSCIOUS_API_KEY, 'sk-test');
-  for (const name of ['API_KEY', 'CODEX_API_KEY', 'SUBC_API_KEY']) {
+  assert.equal(spec.env.PISETU_API_KEY, 'sk-test');
+  for (const name of ['API_KEY', 'CODEX_API_KEY', 'PI_SETU_API_KEY']) {
     assert.equal(spec.env[name], undefined, name);
   }
 });
@@ -443,13 +451,13 @@ test("Codex on Windows unions the user's own exclude list", async (t) => {
   t.after(union.cleanup);
   assert.ok(
     union.args.includes(
-      'shell_environment_policy.exclude=["SUBCONSCIOUS_API_KEY","CODEX_API_KEY","API_KEY","SUBC_API_KEY","MY_CUSTOM_VALUE"]',
+      'shell_environment_policy.exclude=["PISETU_API_KEY","CODEX_API_KEY","API_KEY","PI_SETU_API_KEY","MY_CUSTOM_VALUE"]',
     ),
     union.args.join(' '),
   );
   // A profile config file is a layer too: Codex loads
   // $CODEX_HOME/<name>.config.toml for the selected profile and honors its
-  // [shell_environment_policy], and subc cannot know which profile (if
+  // [shell_environment_policy], and pisetu cannot know which profile (if
   // any) the launch selects, so every profile file's names ride along.
   await fs.writeFile(
     path.join(home, 'work.config.toml'),
@@ -464,7 +472,7 @@ test("Codex on Windows unions the user's own exclude list", async (t) => {
   t.after(profiled.cleanup);
   assert.ok(
     profiled.args.includes(
-      'shell_environment_policy.exclude=["SUBCONSCIOUS_API_KEY","CODEX_API_KEY","API_KEY","SUBC_API_KEY","MY_CUSTOM_VALUE","PROFILE_SECRET"]',
+      'shell_environment_policy.exclude=["PISETU_API_KEY","CODEX_API_KEY","API_KEY","PI_SETU_API_KEY","MY_CUSTOM_VALUE","PROFILE_SECRET"]',
     ),
     profiled.args.join(' '),
   );
@@ -490,15 +498,15 @@ test("Codex on Windows unions the user's own exclude list", async (t) => {
     off.args.join(' '),
   );
   // The runbook-style plumbing never reaches the process.
-  assert.equal(off.env.SUBC_CODEX_USER_EXCLUDES, undefined);
-  assert.equal(off.env.SUBC_CODEX_SNAPSHOT_OFF, undefined);
+  assert.equal(off.env.PISETU_CODEX_USER_EXCLUDES, undefined);
+  assert.equal(off.env.PISETU_CODEX_SNAPSHOT_OFF, undefined);
 });
 
 test('Codex on Windows guards user -c snapshot overrides', async (t) => {
   // Parity with the runbook launch (openai/codex#30971): a user -c
   // shell_environment_policy.exclude or -c features.shell_snapshot in the
-  // passthrough args lands after subc's own -c words, where Codex keeps
-  // the last value for a key. Their exclude names merge into subc's union
+  // passthrough args lands after pisetu's own -c words, where Codex keeps
+  // the last value for a key. Their exclude names merge into pisetu's union
   // in the same still-last word; a shell_snapshot override is pinned to
   // false, so it cannot re-enable what the launch turned off.
   const root = await temporary(t);
@@ -521,7 +529,7 @@ test('Codex on Windows guards user -c snapshot overrides', async (t) => {
   assert.equal(excludeWords.length, 2, spec.args.join(' '));
   assert.equal(
     excludeWords[1],
-    'shell_environment_policy.exclude=["SUBCONSCIOUS_API_KEY","CODEX_API_KEY","API_KEY","SUBC_API_KEY","MINE"]',
+    'shell_environment_policy.exclude=["PISETU_API_KEY","CODEX_API_KEY","API_KEY","PI_SETU_API_KEY","MINE"]',
     spec.args.join(' '),
   );
   assert.ok(
@@ -610,8 +618,8 @@ test('invalid Codex flags cannot leave temp files', async (t) => {
 for (const selectedVision of [true, false])
   test(`Windows harness vision metadata works with DeepSeek V4.1 ${selectedVision ? 'selected' : 'in the picker'}`, async (t) => {
     const root = await temporary(t);
-    const visionModel = 'subconscious/deepseek-v4.1-flash-marathon';
-    const textModel = 'subconscious/deepseek-v4-flash-marathon';
+    const visionModel = 'pisetu/deepseek-v4.1-flash-marathon';
+    const textModel = 'pisetu/deepseek-v4-flash-marathon';
     const models = [
       textModel,
       visionModel,
@@ -621,15 +629,13 @@ for (const selectedVision of [true, false])
     const environment = {
       ...env,
       MODEL: selectedVision ? visionModel : textModel,
-      SUBCONSCIOUS_MODELS: models.join('\n'),
+      PISETU_MODELS: models.join('\n'),
     };
 
     const oc = await windowsLaunch('opencode', [], environment);
     const ocConfig = JSON.parse(oc.env.OPENCODE_CONFIG_CONTENT);
-    assert.equal(ocConfig.model, `subconscious/${environment.MODEL}`);
-    for (const [id, model] of Object.entries(
-      ocConfig.provider.subconscious.models,
-    )) {
+    assert.equal(ocConfig.model, `pisetu/${environment.MODEL}`);
+    for (const [id, model] of Object.entries(ocConfig.provider.pisetu.models)) {
       assert.equal('attachment' in model, false, id);
       assert.deepEqual(
         model.modalities,
@@ -694,16 +700,14 @@ for (const selectedVision of [true, false])
               '.pi',
               'agent',
               'extensions',
-              'subconscious-image-window',
+              'pisetu-image-window',
               name,
             ),
           );
       const provider =
         client === 'pi'
-          ? document.providers.subconscious
-          : document.find(
-              (provider) => provider.name === 'Subconscious Gateway',
-            );
+          ? document.providers.pisetu
+          : document.find((provider) => provider.name === 'Pi Setu Gateway');
       assert.equal(provider.models[0].id, environment.MODEL);
       for (const model of provider.models) {
         if (client === 'pi')
@@ -725,30 +729,24 @@ test('OpenCode and Pi have independent native launch specifications', async () =
   });
   const config = JSON.parse(oc.env.OPENCODE_CONFIG_CONTENT);
   assert.equal(
-    config.provider.subconscious.options.baseURL,
+    config.provider.pisetu.options.baseURL,
     'https://gateway.example/v1',
   );
-  assert.equal(
-    config.provider.subconscious.options.apiKey,
-    '{env:SUBCONSCIOUS_API_KEY}',
-  );
-  assert.equal(
-    config.provider.subconscious.options.modelsDiscovery.enabled,
-    false,
-  );
-  assert.deepEqual(Object.keys(config.provider.subconscious.models), [
+  assert.equal(config.provider.pisetu.options.apiKey, '{env:PISETU_API_KEY}');
+  assert.equal(config.provider.pisetu.options.modelsDiscovery.enabled, false);
+  assert.deepEqual(Object.keys(config.provider.pisetu.models), [
     env.MODEL,
     'custom/model',
   ]);
   assert.ok(!oc.env.OPENCODE_CONFIG_CONTENT.includes('sk-test'));
-  assert.deepEqual(config.provider.subconscious.models[env.MODEL].limit, {
+  assert.deepEqual(config.provider.pisetu.models[env.MODEL].limit, {
     context: 123456,
     output: 7890,
   });
   assert.deepEqual(oc.args, ['--continue']);
   assert.deepEqual((await windowsLaunch('pi', ['--continue'], env)).args, [
     '--provider',
-    'subconscious',
+    'pisetu',
     '--model',
     env.MODEL,
     '--continue',
@@ -775,10 +773,7 @@ test('DeepSeek overlay is ephemeral, has no API key, and supports headless argv'
   assert.match(overlay, /contextWindow: 123456/);
   assert.match(overlay, /maxTokens: 6543/);
   assert.doesNotMatch(overlay, /sk-test/);
-  assert.equal(
-    spec.env.SUBCONSCIOUS_DSH_BASE_URL,
-    'https://gateway.example/v1',
-  );
+  assert.equal(spec.env.PISETU_DSH_BASE_URL, 'https://gateway.example/v1');
   await executeWindowsLaunch(spec, async () => 0);
   assert.deepEqual(await fs.readdir(root), []);
 });
@@ -790,7 +785,7 @@ for (const client of ['codex', 'copilot'])
       extra: true,
       hooks: [
         { type: 'command', command: 'custom-script.exe' },
-        { type: 'command', command: 'bash subconscious-hook.sh' },
+        { type: 'command', command: 'bash pisetu-hook.sh' },
       ],
     };
     const original = { extra: { keep: true }, hooks: { PreCompact: [custom] } };
@@ -836,7 +831,7 @@ test('malformed hook configuration is rejected without overwriting any file', as
   );
   assert.equal(await fs.readFile(file, 'utf8'), before);
   await assert.rejects(
-    fs.access(path.join(home, '.codex', 'subconscious-windows.json')),
+    fs.access(path.join(home, '.codex', 'pisetu-windows.json')),
   );
   await fs.writeFile(file, '{ malformed');
   await assert.rejects(
@@ -885,7 +880,7 @@ for (const client of ['codex', 'copilot', 'pi'])
       },
     );
     if (client === 'codex') {
-      assert.match(status, /no Subconscious hooks/);
+      assert.match(status, /no Pi Setu hooks/);
       await assert.rejects(fs.access(path.join(home, '.codex')));
     } else assert.match(status, /installed/);
     if (client === 'copilot') {
@@ -898,7 +893,7 @@ for (const client of ['codex', 'copilot', 'pi'])
       assert.equal(
         providers[1].apiKey,
         // biome-ignore lint/suspicious/noTemplateCurlyInString: VS Code secret input, not a JS template
-        '${input:chat.lm.secret.subconscious-gateway}',
+        '${input:chat.lm.secret.pisetu-gateway}',
       );
       assert.ok(!(await fs.readFile(providerFile, 'utf8')).includes('sk-test'));
     }
@@ -919,12 +914,12 @@ for (const client of ['codex', 'copilot', 'pi'])
 const oldHook = (client, home) =>
   windowsHookCommand(
     client,
-    path.join(home, `.${client}`, 'hooks', 'subconscious-hook.cjs'),
-    path.join(home, `.${client}`, 'subconscious-windows.json'),
+    path.join(home, `.${client}`, 'hooks', 'pisetu-hook.cjs'),
+    path.join(home, `.${client}`, 'pisetu-windows.json'),
   );
 
 for (const action of ['install', 'uninstall'])
-  test(`Windows Codex ${action} removes old Subconscious hooks and keeps the user's`, async (t) => {
+  test(`Windows Codex ${action} removes old Pi Setu hooks and keeps the user's`, async (t) => {
     const home = await temporary(t);
     const dir = path.join(home, '.codex');
     const user = {
@@ -936,9 +931,9 @@ for (const action of ['install', 'uninstall'])
     await writeJson(path.join(dir, 'hooks.json'), {
       hooks: { PreCompact: [...user.PreCompact, ours], PostCompact: [ours] },
     });
-    await writeJson(path.join(dir, 'subconscious-windows.json'), {});
+    await writeJson(path.join(dir, 'pisetu-windows.json'), {});
     await fs.mkdir(path.join(dir, 'hooks'), { recursive: true });
-    await fs.writeFile(path.join(dir, 'hooks', 'subconscious-hook.cjs'), '');
+    await fs.writeFile(path.join(dir, 'hooks', 'pisetu-hook.cjs'), '');
     await windowsSetup(
       'codex',
       action,
@@ -962,14 +957,14 @@ test('Windows Copilot install over an old install drops PreCompact and its marke
   const dir = path.join(home, '.copilot');
   const command = oldHook('copilot', home);
   const mine = { type: 'command', command: 'mine.exe' };
-  await writeJson(path.join(dir, 'hooks', 'subconscious-hooks.json'), {
+  await writeJson(path.join(dir, 'hooks', 'pisetu-hooks.json'), {
     hooks: {
       UserPromptSubmit: [{ type: 'command', command }],
       PreCompact: [{ type: 'command', command }, mine],
     },
   });
-  await fs.mkdir(path.join(dir, 'subconscious-compact-pending'));
-  await fs.writeFile(path.join(dir, 'subconscious-compact-pending', 'x'), '');
+  await fs.mkdir(path.join(dir, 'pisetu-compact-pending'));
+  await fs.writeFile(path.join(dir, 'pisetu-compact-pending', 'x'), '');
   await windowsSetup(
     'copilot',
     'install',
@@ -978,16 +973,11 @@ test('Windows Copilot install over an old install drops PreCompact and its marke
     { home, log: quiet },
   );
   const { hooks } = JSON.parse(
-    await fs.readFile(
-      path.join(dir, 'hooks', 'subconscious-hooks.json'),
-      'utf8',
-    ),
+    await fs.readFile(path.join(dir, 'hooks', 'pisetu-hooks.json'), 'utf8'),
   );
   assert.deepEqual(hooks.PreCompact, [mine]);
   assert.equal(hooks.UserPromptSubmit.length, 1);
-  await assert.rejects(
-    fs.access(path.join(dir, 'subconscious-compact-pending')),
-  );
+  await assert.rejects(fs.access(path.join(dir, 'pisetu-compact-pending')));
 });
 
 for (const action of ['install', 'uninstall'])
@@ -996,11 +986,11 @@ for (const action of ['install', 'uninstall'])
     const dir = path.join(home, '.pi', 'agent');
     await fs.mkdir(path.join(dir, 'extensions'), { recursive: true });
     await fs.writeFile(
-      path.join(dir, 'extensions', 'subconscious-compaction.ts'),
+      path.join(dir, 'extensions', 'pisetu-compaction.ts'),
       '',
     );
     await fs.writeFile(path.join(dir, 'extensions', 'mine.ts'), '');
-    await writeJson(path.join(dir, 'subconscious-windows.json'), {});
+    await writeJson(path.join(dir, 'pisetu-windows.json'), {});
     await windowsSetup('pi', action, [], env, { home, log: quiet });
     assert.deepEqual(
       (await fs.readdir(dir)).sort(),
@@ -1008,9 +998,7 @@ for (const action of ['install', 'uninstall'])
     );
     assert.deepEqual(
       (await fs.readdir(path.join(dir, 'extensions'))).sort(),
-      action === 'install'
-        ? ['mine.ts', 'subconscious-image-window']
-        : ['mine.ts'],
+      action === 'install' ? ['mine.ts', 'pisetu-image-window'] : ['mine.ts'],
     );
   });
 
@@ -1064,13 +1052,13 @@ test('legacy cleanup is auth-free and preserves unrelated OpenCode providers and
   const claude = path.join(home, '.claude');
   const opencode = path.join(home, '.opencode');
   await writeJson(path.join(claude, 'settings.json'), { theme: 'dark' });
-  await fs.writeFile(path.join(claude, 'subconscious-gateway.env'), 'secret');
+  await fs.writeFile(path.join(claude, 'pisetu-gateway.env'), 'secret');
   await writeJson(path.join(opencode, 'opencode.json'), {
-    provider: { subconscious: {}, other: { keep: true } },
-    model: 'subconscious/old',
+    provider: { pisetu: {}, other: { keep: true } },
+    model: 'pisetu/old',
     theme: 'dark',
   });
-  await fs.writeFile(path.join(opencode, 'subconscious.env'), 'secret');
+  await fs.writeFile(path.join(opencode, 'pisetu.env'), 'secret');
   await windowsSetup('claude-code', 'uninstall', [], {}, { home, log: quiet });
   await windowsSetup('opencode', 'uninstall', [], {}, { home, log: quiet });
   assert.deepEqual(
@@ -1081,10 +1069,8 @@ test('legacy cleanup is auth-free and preserves unrelated OpenCode providers and
     JSON.parse(await fs.readFile(path.join(claude, 'settings.json'), 'utf8')),
     { theme: 'dark' },
   );
-  await assert.rejects(fs.access(path.join(opencode, 'subconscious.env')));
-  await assert.rejects(
-    fs.access(path.join(claude, 'subconscious-gateway.env')),
-  );
+  await assert.rejects(fs.access(path.join(opencode, 'pisetu.env')));
+  await assert.rejects(fs.access(path.join(claude, 'pisetu-gateway.env')));
 });
 
 test('the Windows hook reports only Copilot prompts, without Bash, jq or curl', async (t) => {
@@ -1143,7 +1129,7 @@ test('the Windows hook reports only Copilot prompts, without Bash, jq or curl', 
       },
     ],
   );
-  assert.equal(requests[0].headers['x-subconscious-client'], 'copilot');
+  assert.equal(requests[0].headers['x-pi-setu-client'], 'copilot');
   assert.equal(requests[0].headers.authorization, 'Bearer sk-test');
   assert.deepEqual(await fs.readdir(home), ['config.json']);
 });
@@ -1197,16 +1183,19 @@ test('hook gateway timeouts are bounded and permissive', async (t) => {
 
 test('Windows upgrades retain the global npm prefix and the TUI chooses .exe', () => {
   const target = detectInstallTarget(
-    'C:\\Users\\First Last\\AppData\\Roaming\\npm\\node_modules\\subconscious-cli\\bin\\update-check.js',
+    'C:\\Users\\First Last\\AppData\\Roaming\\npm\\node_modules\\pi-setu-cli\\bin\\update-check.js',
     'win32',
   );
   assert.equal(target.prefix, 'C:/Users/First Last/AppData/Roaming/npm');
   assert.ok(target.args.includes(target.prefix));
   assert.match(target.display, /--prefix "C:\/Users\/First Last/);
-  assert.equal(nativeTargetName('win32', 'x64'), 'subc-tui-windows-amd64.exe');
+  assert.equal(
+    nativeTargetName('win32', 'x64'),
+    'pisetu-tui-windows-amd64.exe',
+  );
   assert.equal(
     nativeTargetName('win32', 'arm64'),
-    'subc-tui-windows-arm64.exe',
+    'pisetu-tui-windows-arm64.exe',
   );
 });
 
@@ -1218,7 +1207,7 @@ test('Windows host: real npm/npx shims and PowerShell hook argv run natively', {
   const home = await temporary(t);
   const dir = path.join(home, 'space & %PATH%');
   await fs.mkdir(dir);
-  const script = path.join(dir, 'subconscious-hook.cjs');
+  const script = path.join(dir, 'pisetu-hook.cjs');
   const config = path.join(dir, 'config.json');
   await fs.copyFile(hook, script);
   await writeJson(config, {});
@@ -1239,7 +1228,7 @@ test('Windows host: CLI routes every agent with a Bash-free PATH and preserves e
   const script = path.join(bin, 'agent.cjs');
   await fs.writeFile(
     script,
-    `require('node:fs').writeFileSync(process.env.SUBC_TEST_RECORD, JSON.stringify({ args: process.argv.slice(2), model: process.env.MODEL, key: process.env.SUBCONSCIOUS_API_KEY || process.env.ANTHROPIC_AUTH_TOKEN })); process.exit(17);`,
+    `require('node:fs').writeFileSync(process.env.PISETU_TEST_RECORD, JSON.stringify({ args: process.argv.slice(2), model: process.env.MODEL, key: process.env.PISETU_API_KEY || process.env.ANTHROPIC_AUTH_TOKEN })); process.exit(17);`,
   );
   for (const name of ['claude', 'codex', 'opencode', 'pi', 'dsh'])
     await fs.writeFile(
@@ -1259,14 +1248,14 @@ test('Windows host: CLI routes every agent with a Bash-free PATH and preserves e
     HOME: home,
     APPDATA: path.join(home, 'Roaming'),
     LOCALAPPDATA: path.join(home, 'Local'),
-    SUBC_CONFIG_DIR: path.join(home, '.subconscious'),
+    PISETU_CONFIG_DIR: path.join(home, '.pisetu'),
     CODEX_DIR: path.join(home, '.codex'),
     PATH: `${bin};${path.dirname(process.execPath)}`,
-    SUBC_DISABLE_UPDATE_CHECK: '1',
-    SUBCONSCIOUS_API_KEY: 'sk-test',
-    SUBCONSCIOUS_BASE_URL: base,
-    SUBCONSCIOUS_MODEL: env.MODEL,
-    SUBC_TEST_RECORD: record,
+    PISETU_DISABLE_UPDATE_CHECK: '1',
+    PISETU_API_KEY: 'sk-test',
+    PISETU_BASE_URL: base,
+    PISETU_MODEL: env.MODEL,
+    PISETU_TEST_RECORD: record,
     CODEX_HOME: path.join(home, '.codex'),
     PI_CODING_AGENT_DIR: path.join(home, '.pi', 'agent'),
   });
@@ -1313,7 +1302,7 @@ test('Windows OpenCode launch loads the image window plugin', async () => {
   const { env } = await windowsLaunch('opencode', [], {
     GATEWAY_URL: 'https://gateway.example',
     API_KEY: 'sk-test',
-    MODEL: 'subconscious/deepseek-v4.1-flash-marathon',
+    MODEL: 'pisetu/deepseek-v4.1-flash-marathon',
   });
   const config = JSON.parse(env.OPENCODE_CONFIG_CONTENT);
   assert.equal(config.plugins.length, 1);
@@ -1366,9 +1355,7 @@ test('Windows Codex reads its settings and flags from the agent file', async (t)
     '3',
   ]);
   assert.ok(
-    plain.args.includes(
-      'model_providers.subconscious.stream_idle_timeout_ms=900000',
-    ),
+    plain.args.includes('model_providers.pisetu.stream_idle_timeout_ms=900000'),
   );
   assert.deepEqual(plain.args.slice(-4), [
     '--subagent-effort',
@@ -1384,40 +1371,34 @@ test('Windows Codex reads its settings and flags from the agent file', async (t)
     '6',
   ]);
   assert.ok(
-    tuned.args.includes(
-      'model_providers.subconscious.stream_idle_timeout_ms=1200',
-    ),
+    tuned.args.includes('model_providers.pisetu.stream_idle_timeout_ms=1200'),
   );
   assert.ok(tuned.args.includes('agents.max_threads=6'));
   assert.equal(tuned.command, 'npx');
-  assert.equal(plain.env.SUBCONSCIOUS_GATEWAY_URL, 'https://gateway.example');
+  assert.equal(plain.env.PISETU_GATEWAY_URL, 'https://gateway.example');
 });
 
-test('Windows agents other than Claude get the gateway and key as SUBCONSCIOUS_*', async () => {
+test('Windows agents other than Claude get the gateway and key as PISETU_*', async () => {
   for (const id of ['pi', 'opencode']) {
     const spec = await windowsLaunch(id, [], { ...env, PI_API_KEY: 'sk-pi' });
+    assert.equal(spec.env.PISETU_GATEWAY_URL, 'https://gateway.example', id);
     assert.equal(
-      spec.env.SUBCONSCIOUS_GATEWAY_URL,
-      'https://gateway.example',
-      id,
-    );
-    assert.equal(
-      spec.env.SUBCONSCIOUS_API_KEY,
+      spec.env.PISETU_API_KEY,
       id === 'pi' ? 'sk-pi' : 'sk-test',
       id,
     );
   }
   const claude = await windowsLaunch('claude-code', [], env);
-  assert.equal(claude.env.SUBCONSCIOUS_GATEWAY_URL, undefined);
+  assert.equal(claude.env.PISETU_GATEWAY_URL, undefined);
 });
 
 test('Windows Claude launch writes nothing to disk', async () => {
-  const home = await fs.mkdtemp(path.join(os.tmpdir(), 'subc-win-write-'));
+  const home = await fs.mkdtemp(path.join(os.tmpdir(), 'pisetu-win-write-'));
   try {
     await fs.mkdir(path.join(home, '.claude'), { recursive: true });
     const spec = await windowsLaunch('claude-code', [], {
       ...env,
-      SUBC_CONFIG_DIR: path.join(home, '.claude'),
+      PISETU_CONFIG_DIR: path.join(home, '.claude'),
     });
     let ran = false;
     const code = await executeWindowsLaunch(spec, async () => {
@@ -1437,22 +1418,22 @@ test('Windows Claude launch writes nothing to disk', async () => {
 });
 
 test('Windows Claude launch leaves the config folder up to the user', async () => {
-  const home = await fs.mkdtemp(path.join(os.tmpdir(), 'subc-win-claude-'));
+  const home = await fs.mkdtemp(path.join(os.tmpdir(), 'pisetu-win-claude-'));
   try {
     await fs.mkdir(path.join(home, '.claude', 'skills'), { recursive: true });
-    const subcConfig = path.join(home, '.subconscious');
+    const pisetuConfig = path.join(home, '.pisetu');
     const spec = await windowsLaunch('claude-code', [], {
       ...env,
-      SUBC_CONFIG_DIR: subcConfig,
+      PISETU_CONFIG_DIR: pisetuConfig,
     });
     assert.equal(
       spec.env.CLAUDE_CONFIG_DIR,
       undefined,
-      'subc must not point Claude Code at a config dir of its own',
+      'pisetu must not point Claude Code at a config dir of its own',
     );
     const own = await windowsLaunch('claude-code', [], {
       ...env,
-      SUBC_CONFIG_DIR: subcConfig,
+      PISETU_CONFIG_DIR: pisetuConfig,
       CLAUDE_CONFIG_DIR: path.join(home, 'claude-personal'),
     });
     assert.equal(
@@ -1462,7 +1443,7 @@ test('Windows Claude launch leaves the config folder up to the user', async () =
     );
     assert.equal(await executeWindowsLaunch(spec, async () => 0), 0);
     await assert.rejects(
-      fs.access(path.join(subcConfig, 'claude-code')),
+      fs.access(path.join(pisetuConfig, 'claude-code')),
       'planning and running must not create an isolated dir',
     );
   } finally {

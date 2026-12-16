@@ -21,8 +21,8 @@ for argument in "$@"; do
   previous="$argument"
 done
 cp "$patch_file" "$DSH_OVERLAY_COPY"
-printf '%s\\n' "$SUBCONSCIOUS_DSH_BASE_URL" >"$DSH_BASE_URL_FILE"
-printf '%s\\n' "$SUBCONSCIOUS_API_KEY" >"$DSH_API_KEY_FILE"
+printf '%s\\n' "$PISETU_DSH_BASE_URL" >"$DSH_BASE_URL_FILE"
+printf '%s\\n' "$PISETU_API_KEY" >"$DSH_API_KEY_FILE"
 exit "\${DSH_FAKE_EXIT_CODE:-0}"
 `,
     { mode: 0o755 },
@@ -42,13 +42,13 @@ function runHarness(root, binDir, args = [], overrides = {}) {
         TMPDIR: root,
         GATEWAY_URL: 'https://gateway.example/',
         API_KEY: 'test-harness-key',
-        MODEL: 'subconscious/glm-5.3-marathon',
-        SUBCONSCIOUS_MODELS: [
-          'subconscious/glm-5.2',
-          'subconscious/deepseek-v4.1-flash-marathon',
-          'subconscious/deepseek-v4.1-flash-marathon-other',
-          'subconscious/deepseek-v4-flash-marathon',
-          'subconscious/glm-5.3-marathon',
+        MODEL: 'pisetu/glm-5.3-marathon',
+        PISETU_MODELS: [
+          'pisetu/glm-5.2',
+          'pisetu/deepseek-v4.1-flash-marathon',
+          'pisetu/deepseek-v4.1-flash-marathon-other',
+          'pisetu/deepseek-v4-flash-marathon',
+          'pisetu/glm-5.3-marathon',
         ].join('\n'),
         DSH_ARGS_FILE: path.join(root, 'args'),
         DSH_OVERLAY_COPY: path.join(root, 'overlay.yml'),
@@ -66,7 +66,7 @@ async function readNullArgs(file) {
 }
 
 test('DeepSeek Harness launches web with a temporary live-catalog provider', async () => {
-  const root = await fs.mkdtemp(path.join(os.tmpdir(), 'subc-dsh-test-'));
+  const root = await fs.mkdtemp(path.join(os.tmpdir(), 'pisetu-dsh-test-'));
   try {
     const binDir = await makeFakeDsh(root);
     const result = await runHarness(root, binDir, ['--port', '8080']);
@@ -88,22 +88,19 @@ test('DeepSeek Harness launches web with a temporary live-catalog provider', asy
     assert.ok(overlayGone, 'overlay was not removed');
 
     const overlay = await fs.readFile(path.join(root, 'overlay.yml'), 'utf8');
-    assert.match(overlay, /provider: subconscious/);
-    assert.match(overlay, /model: 'subconscious\/glm-5\.3-marathon'/);
-    assert.match(overlay, /x-subconscious-client: deepseek-harness/);
+    assert.match(overlay, /provider: pisetu/);
+    assert.match(overlay, /model: 'pisetu\/glm-5\.3-marathon'/);
+    assert.match(overlay, /x-pi-setu-client: deepseek-harness/);
     assert.match(overlay, /supportsDeveloperRole: false/);
     assert.match(overlay, /maxTokensField: max_tokens/);
-    assert.equal(
-      (overlay.match(/subconscious\/glm-5\.3-marathon/g) || []).length,
-      3,
-    );
-    assert.match(overlay, /subconscious\/deepseek-v4-flash-marathon/);
+    assert.equal((overlay.match(/pisetu\/glm-5\.3-marathon/g) || []).length, 3);
+    assert.match(overlay, /pisetu\/deepseek-v4-flash-marathon/);
     assert.doesNotMatch(overlay, /test-harness-key/);
     const entries = overlay.split('          - id: ').slice(1);
     for (const entry of entries) {
       assert.equal(
         entry.includes('input: [text, image]'),
-        entry.startsWith("'subconscious/deepseek-v4.1-flash-marathon'"),
+        entry.startsWith("'pisetu/deepseek-v4.1-flash-marathon'"),
         entry,
       );
     }
@@ -123,7 +120,7 @@ test('DeepSeek Harness launches web with a temporary live-catalog provider', asy
 
 test('DeepSeek Harness supports headless mode and mirrors its exit status', async () => {
   const root = await fs.mkdtemp(
-    path.join(os.tmpdir(), 'subc-dsh-headless-test-'),
+    path.join(os.tmpdir(), 'pisetu-dsh-headless-test-'),
   );
   try {
     const binDir = await makeFakeDsh(root);
@@ -133,7 +130,7 @@ test('DeepSeek Harness supports headless mode and mirrors its exit status', asyn
       ['headless', 'fix the tests'],
       {
         DSH_FAKE_EXIT_CODE: '7',
-        MODEL: 'subconscious/deepseek-v4.1-flash-marathon',
+        MODEL: 'pisetu/deepseek-v4.1-flash-marathon',
       },
     );
     assert.equal(result.code, 7);
@@ -142,13 +139,10 @@ test('DeepSeek Harness supports headless mode and mirrors its exit status', asyn
     // The task goes on stdin, so nothing follows the overlay path.
     assert.equal(args.length, 4);
     const overlay = await fs.readFile(path.join(root, 'overlay.yml'), 'utf8');
+    assert.match(overlay, /model: 'pisetu\/deepseek-v4\.1-flash-marathon'/);
     assert.match(
       overlay,
-      /model: 'subconscious\/deepseek-v4\.1-flash-marathon'/,
-    );
-    assert.match(
-      overlay,
-      /name: 'subconscious\/deepseek-v4\.1-flash-marathon'\n {12}input: \[text, image\]/,
+      /name: 'pisetu\/deepseek-v4\.1-flash-marathon'\n {12}input: \[text, image\]/,
     );
   } finally {
     await fs.rm(root, { recursive: true, force: true });

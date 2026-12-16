@@ -30,8 +30,8 @@ expect() {
 
 # write_versions <package.json version> <lock version> <lock root version>
 write_versions() {
-    printf '{\n  "name": "subconscious-cli",\n  "version": "%s",\n  "description": "CLI \xe2\x80\x94 test"\n}\n' "$1" > package.json
-    printf '{\n  "name": "subconscious-cli",\n  "version": "%s",\n  "lockfileVersion": 3,\n  "packages": {\n    "": {\n      "name": "subconscious-cli",\n      "version": "%s"\n    }\n  }\n}\n' "$2" "$3" > package-lock.json
+    printf '{\n  "name": "pi-setu-cli",\n  "version": "%s",\n  "description": "CLI \xe2\x80\x94 test"\n}\n' "$1" > package.json
+    printf '{\n  "name": "pi-setu-cli",\n  "version": "%s",\n  "lockfileVersion": 3,\n  "packages": {\n    "": {\n      "name": "pi-setu-cli",\n      "version": "%s"\n    }\n  }\n}\n' "$2" "$3" > package-lock.json
 }
 
 fixture_commit() {
@@ -107,7 +107,7 @@ git checkout --quiet main
 git reset --quiet --hard "$stranded"
 echo feature-b >> feature.txt
 fixture_commit "fix(cli): main moves while the release PR is open"
-git merge --quiet --no-ff -m "Merge pull request #42 from subconscious-systems/automation/release" "$side_release"
+git merge --quiet --no-ff -m "Merge pull request #42 from paytm/automation/release" "$side_release"
 merge_sha="$(git rev-parse HEAD)"
 git update-ref refs/remotes/origin/main "$merge_sha"
 expect "merge shape detected via second parent" "$(release_merge_version "$merge_sha")" "9.4.2"

@@ -1,10 +1,10 @@
 #!/usr/bin/env node
 
 /**
- * The adapter behind T3 Code's "Subconscious (Claude)" provider; see
+ * The adapter behind T3 Code's "Pi Setu (Claude)" provider; see
  * `t3-plan.js`. The version check runs the real Claude Code unchanged. The
  * SDK probe, sessions (stream-json), and text generation (`-p`) get the
- * Subconscious launch. T3 Code adds session flags between releases, so a
+ * Pi Setu launch. T3 Code adds session flags between releases, so a
  * launch is recognized by its protocol flags alone. Any other command is
  * refused.
  */

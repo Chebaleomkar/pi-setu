@@ -1,9 +1,9 @@
 #!/usr/bin/env node
 
 /**
- * The adapter behind T3 Code's "Subconscious (Codex)" provider; see
+ * The adapter behind T3 Code's "Pi Setu (Codex)" provider; see
  * `t3-plan.js`. A session (`app-server`) and a one-shot run (`exec`) get the
- * Subconscious launch. A capability query (`--version`, help, `mcp list`)
+ * Pi Setu launch. A capability query (`--version`, help, `mcp list`)
  * runs the real Codex unchanged. Any other command is refused.
  */
 

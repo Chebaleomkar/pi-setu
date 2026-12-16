@@ -6,14 +6,14 @@ import {
   fakeGateway,
   GOOD_KEY,
   MODELS,
+  pisetu,
   readRecords,
   run,
-  subc,
   t3Sandbox,
 } from './helpers/t3-sandbox.js';
 
 const skip = process.platform === 'win32';
-const OURS = 'subconscious-opencode';
+const OURS = 'pisetu-opencode';
 // The helper argv T3 Code 0.1.11 passes (OpenCodeRuntime.ts:601), with
 // port 0 so the fake picks a free port.
 const SERVE_ARGS = ['serve', '--hostname=127.0.0.1', '--port=0'];
@@ -29,7 +29,7 @@ async function box(options = {}) {
 }
 
 const install = (sandbox, env) =>
-  subc(sandbox, ['t3', 'install', '--provider', 'opencode'], env);
+  pisetu(sandbox, ['t3', 'install', '--provider', 'opencode'], env);
 
 function launch(sandbox, args, { log, env = {} } = {}) {
   return run(sandbox.opencodeLauncher, args, {
@@ -55,7 +55,7 @@ after(async () => {
   await gateway?.close();
 });
 
-test('a serve launch gets only the Subconscious provider and keeps T3 Code names', {
+test('a serve launch gets only the Pi Setu provider and keeps T3 Code names', {
   skip,
 }, async () => {
   const sandbox = installed;
@@ -75,14 +75,14 @@ test('a serve launch gets only the Subconscious provider and keeps T3 Code names
   const [{ args: argv, config, env }] = await readRecords(log);
   assert.deepEqual(argv, args);
   // T3 Code's {} config is replaced by the launch config.
-  assert.deepEqual(config.enabled_providers, ['subconscious']);
-  assert.deepEqual(Object.keys(config.provider), ['subconscious']);
-  const provider = config.provider.subconscious;
+  assert.deepEqual(config.enabled_providers, ['pisetu']);
+  assert.deepEqual(Object.keys(config.provider), ['pisetu']);
+  const provider = config.provider.pisetu;
   assert.equal(provider.options.baseURL, `${gateway.url}/v1`);
-  assert.equal(provider.options.apiKey, '{env:SUBCONSCIOUS_API_KEY}');
+  assert.equal(provider.options.apiKey, '{env:PISETU_API_KEY}');
   assert.deepEqual(Object.keys(provider.models), MODELS);
-  assert.equal(config.model, `subconscious/${MODELS[0]}`);
-  assert.equal(env.SUBCONSCIOUS_API_KEY, GOOD_KEY);
+  assert.equal(config.model, `pisetu/${MODELS[0]}`);
+  assert.equal(env.PISETU_API_KEY, GOOD_KEY);
   // T3 Code's own names reach the helper.
   assert.equal(env.T3CODE_HOME, sandbox.t3Home);
   assert.equal(env.OPENCODE_PASSWORD, 't3-helper-password-0123');
@@ -98,12 +98,12 @@ test('an entry as T3 Code rewrites it is current', { skip }, async () => {
     binaryPath: sandbox.opencodeLauncher,
   };
   await fs.writeFile(sandbox.settingsPath, JSON.stringify(settings, null, 2));
-  const current = await subc(sandbox, [
+  const current = await pisetu(sandbox, [
     't3',
     'status',
     '--provider',
     'opencode',
   ]);
   assert.equal(current.code, 0, current.stdout);
-  assert.match(current.stdout, /subconscious-opencode: installed\n/);
+  assert.match(current.stdout, /pisetu-opencode: installed\n/);
 });

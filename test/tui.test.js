@@ -5,13 +5,13 @@ import path from 'node:path';
 import { after, test } from 'node:test';
 
 const testConfigDir = await fs.mkdtemp(
-  path.join(os.tmpdir(), 'subc-tui-test-'),
+  path.join(os.tmpdir(), 'pisetu-tui-test-'),
 );
-process.env.SUBC_CONFIG_DIR = testConfigDir;
+process.env.PISETU_CONFIG_DIR = testConfigDir;
 process.env.NO_COLOR = '1';
-process.env.SUBC_DISABLE_UPDATE_CHECK = '1';
+process.env.PISETU_DISABLE_UPDATE_CHECK = '1';
 
-// profiles.js reads SUBC_CONFIG_DIR and colors.js reads NO_COLOR when they
+// profiles.js reads PISETU_CONFIG_DIR and colors.js reads NO_COLOR when they
 // load, and tui.js pulls in both, so import them after setting the env.
 const profiles = await import('../bin/profiles.js');
 const {
@@ -34,33 +34,36 @@ after(async () => {
 });
 
 async function writeFakeTui(script) {
-  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'subc-fake-tui-'));
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'pisetu-fake-tui-'));
   const file = path.join(dir, 'fake-tui.mjs');
   await fs.writeFile(file, script);
   return file;
 }
 
 test('nativeTargetName maps npm platforms and architectures to Go binaries', () => {
-  assert.equal(nativeTargetName('darwin', 'arm64'), 'subc-tui-darwin-arm64');
-  assert.equal(nativeTargetName('linux', 'x64'), 'subc-tui-linux-amd64');
-  assert.equal(nativeTargetName('win32', 'x64'), 'subc-tui-windows-amd64.exe');
+  assert.equal(nativeTargetName('darwin', 'arm64'), 'pisetu-tui-darwin-arm64');
+  assert.equal(nativeTargetName('linux', 'x64'), 'pisetu-tui-linux-amd64');
+  assert.equal(
+    nativeTargetName('win32', 'x64'),
+    'pisetu-tui-windows-amd64.exe',
+  );
   assert.equal(nativeTargetName('freebsd', 'x64'), null);
 });
 
-test('SUBC_TUI_BIN overrides packaged and source-checkout binaries', async () => {
+test('PISETU_TUI_BIN overrides packaged and source-checkout binaries', async () => {
   const executable = await resolveTuiExecutable({
-    binary: '/tmp/custom-subc-tui',
+    binary: '/tmp/custom-pisetu-tui',
   });
   assert.deepEqual(executable, {
-    command: '/tmp/custom-subc-tui',
+    command: '/tmp/custom-pisetu-tui',
     args: [],
     cwd: undefined,
   });
 });
 
 test('source checkouts skip a native TUI binary older than the Go source', async () => {
-  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'subc-stale-tui-'));
-  const binary = path.join(dir, 'subc-tui');
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'pisetu-stale-tui-'));
+  const binary = path.join(dir, 'pisetu-tui');
   const source = path.join(dir, 'main.go');
   const now = Date.now();
   await fs.writeFile(binary, 'old');
@@ -91,7 +94,7 @@ test('createTuiState includes resolved platform URL fields', async () => {
   const state = await createTuiState('platform-test', {
     fetchImpl: async () => ({
       ok: true,
-      json: async () => ({ data: [{ id: 'subconscious/test' }] }),
+      json: async () => ({ data: [{ id: 'pisetu/test' }] }),
     }),
     discoverSessions: async () => [],
     disableUpdateCheck: true,
@@ -104,7 +107,7 @@ test('createTuiState includes resolved platform URL fields', async () => {
 });
 
 test('writeAtomicJson replaces a file that is being read', async () => {
-  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'subc-atomic-json-'));
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'pisetu-atomic-json-'));
   const file = path.join(dir, 'updates.json');
   let stop = false;
   const reader = (async () => {
@@ -171,8 +174,8 @@ test('remote TUI patches do not overlap', async () => {
   const done = loadRemoteTuiUpdates(state, {
     disableUpdateCheck: true,
     resolveCatalog: async () => ({
-      models: ['subconscious/live'],
-      defaultModels: ['subconscious/live'],
+      models: ['pisetu/live'],
+      defaultModels: ['pisetu/live'],
       source: 'available',
       error: null,
     }),
@@ -184,7 +187,7 @@ test('remote TUI patches do not overlap', async () => {
         title: 'Repair auth',
         cwd: '/work',
         updatedAt: '2026-09-03T10:00:00Z',
-        model: 'subconscious/live',
+        model: 'pisetu/live',
         portable: true,
       },
     ],
@@ -205,7 +208,7 @@ test('remote TUI patches do not overlap', async () => {
   await done;
   assert.equal(merged.modelsLoading, false);
   assert.equal(merged.sessionsLoading, false);
-  assert.deepEqual(merged.models, ['subconscious/live']);
+  assert.deepEqual(merged.models, ['pisetu/live']);
   assert.equal(merged.sessions[0].key, 'claude:session-1');
 });
 
@@ -238,8 +241,8 @@ test('runTui streams catalog and session patches after the TUI starts', async ()
     stdio: 'ignore',
     disableUpdateCheck: true,
     resolveCatalog: async () => ({
-      models: ['subconscious/live'],
-      defaultModels: ['subconscious/live'],
+      models: ['pisetu/live'],
+      defaultModels: ['pisetu/live'],
       source: 'available',
       error: null,
     }),
@@ -251,7 +254,7 @@ test('runTui streams catalog and session patches after the TUI starts', async ()
         title: 'Repair auth',
         cwd: '/work',
         updatedAt: '2026-09-03T10:00:00Z',
-        model: 'subconscious/live',
+        model: 'pisetu/live',
         portable: true,
       },
     ],
@@ -259,7 +262,7 @@ test('runTui streams catalog and session patches after the TUI starts', async ()
 
   assert.equal(result.args[0], 'models');
   assert.equal(result.captured.modelSource, 'available');
-  assert.deepEqual(result.captured.models, ['subconscious/live']);
+  assert.deepEqual(result.captured.models, ['pisetu/live']);
   assert.equal(result.captured.sessions[0].key, 'claude:session-1');
 });
 
@@ -346,8 +349,8 @@ test('runTui starts the TUI before any remote work', async () => {
     resolveCatalog: async () => {
       events.push('catalog');
       return {
-        models: ['subconscious/live'],
-        defaultModels: ['subconscious/live'],
+        models: ['pisetu/live'],
+        defaultModels: ['pisetu/live'],
         source: 'available',
         error: null,
       };

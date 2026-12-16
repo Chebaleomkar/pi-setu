@@ -9,10 +9,10 @@ import { c, colorEnabled } from './colors.js';
 import { proxyAwareFetch } from './network.js';
 import { spawnWindows } from './windows/process.js';
 
-export const PACKAGE_NAME = 'subconscious-cli';
+export const PACKAGE_NAME = 'pi-setu-cli';
 export const UPDATE_CHECK_TIMEOUT_MS = 1500;
 export const INSTALL_SCRIPT_URL =
-  'https://raw.githubusercontent.com/subconscious-systems/subconscious/main/scripts/install.sh';
+  'https://raw.githubusercontent.com/paytm/pi-setu/main/scripts/install.sh';
 
 const UPDATE_ACTIONS = ['Update now', 'Skip for now'];
 const UPDATE_LOGO = LOGO_ART_SMALL_LINES;
@@ -28,7 +28,7 @@ function shellQuote(value) {
 function readCurlInstall(packageDir) {
   try {
     const record = JSON.parse(
-      readFileSync(path.join(packageDir, '.subc-install.json'), 'utf-8'),
+      readFileSync(path.join(packageDir, '.pisetu-install.json'), 'utf-8'),
     );
     return record?.method === 'curl' && typeof record.bin_dir === 'string'
       ? record
@@ -46,7 +46,7 @@ export function detectInstallTarget(
   const curl = platform !== 'win32' && readCurlInstall(packageDir);
   if (curl) {
     // Rerun the installer into the same directories it used before.
-    const display = `curl -fsSL ${INSTALL_SCRIPT_URL} | SUBC_INSTALL_DIR=${shellQuote(packageDir)} SUBC_BIN_DIR=${shellQuote(curl.bin_dir)} bash`;
+    const display = `curl -fsSL ${INSTALL_SCRIPT_URL} | PISETU_INSTALL_DIR=${shellQuote(packageDir)} PISETU_BIN_DIR=${shellQuote(curl.bin_dir)} bash`;
     return {
       command: 'bash',
       args: ['-c', `set -o pipefail; ${display}`],
@@ -230,8 +230,8 @@ export function renderUpdateNotice(installedVersion, latestVersion) {
     { raw: '', value: '' },
     { raw: '', value: '' },
     {
-      raw: 'Subconscious CLI',
-      value: `${c.orange}${c.bold}Subconscious CLI${c.reset}`,
+      raw: 'Pi Setu CLI',
+      value: `${c.orange}${c.bold}Pi Setu CLI${c.reset}`,
     },
     { raw: 'Update available', value: `${c.bold}Update available${c.reset}` },
     { raw: '', value: '' },
@@ -364,7 +364,7 @@ export async function installLatest(options = {}) {
 
 export async function showUpdateNotice(options = {}) {
   const disabled =
-    options.disabled ?? process.env.SUBC_DISABLE_UPDATE_CHECK?.trim() === '1';
+    options.disabled ?? process.env.PISETU_DISABLE_UPDATE_CHECK?.trim() === '1';
   if (disabled) return null;
 
   try {
@@ -410,7 +410,7 @@ export async function showUpdateNotice(options = {}) {
     const installed = await install(latestVersion);
     if (installed) {
       write(
-        `\n  ${c.green}${c.bold}Update complete.${c.reset} Re-run your subc command.\n\n`,
+        `\n  ${c.green}${c.bold}Update complete.${c.reset} Re-run your pisetu command.\n\n`,
       );
       return { installedVersion, latestVersion, action: 'updated' };
     }

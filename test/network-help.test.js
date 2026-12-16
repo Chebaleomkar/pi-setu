@@ -1,4 +1,4 @@
-// An agent driving `subc` learns about proxies only from what the CLI prints:
+// An agent driving `pisetu` learns about proxies only from what the CLI prints:
 // the failure message and the help pages. These tests pin that guidance.
 
 import assert from 'node:assert/strict';
@@ -11,7 +11,7 @@ import { fileURLToPath } from 'node:url';
 import { proxyHint } from '../bin/network.js';
 
 const cli = fileURLToPath(new URL('../bin/cli.js', import.meta.url));
-const TARGET = 'https://platform.subconscious.dev/api/cli/device/register';
+const TARGET = 'https://console.inference.paytm.com/api/cli/device/register';
 
 function networkError(code) {
   const error = new TypeError('fetch failed');
@@ -20,9 +20,9 @@ function networkError(code) {
 }
 
 function runCli(args) {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'subc-help-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'pisetu-help-'));
   try {
-    const env = { ...process.env, SUBC_CONFIG_DIR: dir, NO_COLOR: '1' };
+    const env = { ...process.env, PISETU_CONFIG_DIR: dir, NO_COLOR: '1' };
     delete env.HTTPS_PROXY;
     delete env.https_proxy;
     const result = spawnSync(process.execPath, [cli, ...args], {
@@ -39,7 +39,7 @@ test('proxyHint suggests HTTPS_PROXY for a connection failure with no proxy set'
   for (const code of ['ENOTFOUND', 'ECONNREFUSED', 'ETIMEDOUT', 'EAI_AGAIN']) {
     const hint = proxyHint(networkError(code), TARGET, {});
     assert.match(hint, /HTTPS_PROXY=http:\/\/host:port/, code);
-    assert.match(hint, /subc login help/, code);
+    assert.match(hint, /pisetu login help/, code);
   }
 });
 
@@ -65,23 +65,23 @@ test('proxyHint stays quiet for errors a proxy cannot fix', () => {
   assert.equal(proxyHint(tlsError, TARGET, {}), null);
 });
 
-test('subc login help explains proxies, CA certificates and the offline fallback', () => {
+test('pisetu login help explains proxies, CA certificates and the offline fallback', () => {
   const output = runCli(['login', 'help']);
   for (const expected of [
     /HTTPS_PROXY/,
     /NO_PROXY/,
     /NODE_EXTRA_CA_CERTS/,
     /SYSTEM_CA=on/,
-    /subc update-key/,
+    /pisetu update-key/,
   ]) {
     assert.match(output, expected);
   }
 });
 
-test('subc --help points to the proxy guidance', () => {
+test('pisetu --help points to the proxy guidance', () => {
   const output = runCli(['--help']);
   assert.match(output, /proxy/i);
-  assert.match(output, /subc login help/);
+  assert.match(output, /pisetu login help/);
 });
 
 test('proxyHint stays quiet for http targets, which never use the proxy', () => {

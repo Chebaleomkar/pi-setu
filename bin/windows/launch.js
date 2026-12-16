@@ -26,7 +26,7 @@ import { readWindowsVersion } from './process.js';
 const PLANNED = new Set(['claude-code', 'pi', 'opencode']);
 
 // Windows trims a configured gateway to its origin and gives every agent but
-// Claude the gateway and key as SUBCONSCIOUS_*. Claude has always been given
+// Claude the gateway and key as PISETU_*. Claude has always been given
 // the gateway as configured.
 function windowsEnv(id, env) {
   const model = value(env, 'MODEL', defaults.model);
@@ -38,17 +38,17 @@ function windowsEnv(id, env) {
     ...env,
     MODEL: model,
     GATEWAY_URL: origin(gateway),
-    SUBCONSCIOUS_API_KEY: value(env, keyName, value(env, 'API_KEY')),
-    SUBCONSCIOUS_GATEWAY_URL: origin(gateway),
+    PISETU_API_KEY: value(env, keyName, value(env, 'API_KEY')),
+    PISETU_GATEWAY_URL: origin(gateway),
   };
 }
 
 function claudeLaunch(agent, argv, env) {
   const settings =
-    value(env, 'SUBC_CLAUDE_SETTINGS') ||
+    value(env, 'PISETU_CLAUDE_SETTINGS') ||
     JSON.stringify(claudePickerSettings([env.MODEL], env.MODEL));
   const plan = launchPlan(agent, {
-    env: { ...env, SUBC_CLAUDE_SETTINGS: settings },
+    env: { ...env, PISETU_CLAUDE_SETTINGS: settings },
     args: argv,
   });
   if (!plan.env.ANTHROPIC_BASE_URL || !plan.env.ANTHROPIC_AUTH_TOKEN) {
@@ -78,7 +78,7 @@ function codexCatalog(env, context, maxContext, compact) {
     models: modelIds(env).map((id) => ({
       slug: id,
       display_name: id,
-      description: `Subconscious model ${id}`,
+      description: `Pi Setu model ${id}`,
       context_window: context,
       max_context_window: maxContext,
       auto_compact_token_limit: compact,
@@ -129,15 +129,15 @@ function splitSubagents(argv) {
 function codexConfig(env, file, exclusions, snapshotsOld) {
   const config = {
     model: env.MODEL,
-    model_provider: 'subconscious',
+    model_provider: 'pisetu',
     model_catalog_json: file,
     model_reasoning_effort: env.CODEX_REASONING_EFFORT,
     web_search: 'disabled',
-    'model_providers.subconscious.name': 'Subconscious',
-    'model_providers.subconscious.base_url': `${env.GATEWAY_URL}/v1`,
-    'model_providers.subconscious.wire_api': 'responses',
-    'model_providers.subconscious.env_key': 'SUBCONSCIOUS_API_KEY',
-    'model_providers.subconscious.stream_idle_timeout_ms': Number(
+    'model_providers.pisetu.name': 'Pi Setu',
+    'model_providers.pisetu.base_url': `${env.GATEWAY_URL}/v1`,
+    'model_providers.pisetu.wire_api': 'responses',
+    'model_providers.pisetu.env_key': 'PISETU_API_KEY',
+    'model_providers.pisetu.stream_idle_timeout_ms': Number(
       env.CODEX_STREAM_IDLE_TIMEOUT_MS,
     ),
   };
@@ -174,8 +174,8 @@ async function codexLaunch(agent, argv, env, tempRoot, { codexVersion } = {}) {
   const guardedRest = guardCodexPassthroughArgs(rest, exclusions);
   // Internal snapshot-policy plumbing from the shared launch env never
   // reaches Codex; this launch builds its own exclude override above.
-  delete resolved.SUBC_CODEX_USER_EXCLUDES;
-  delete resolved.SUBC_CODEX_SNAPSHOT_OFF;
+  delete resolved.PISETU_CODEX_USER_EXCLUDES;
+  delete resolved.PISETU_CODEX_SNAPSHOT_OFF;
   const context = positiveInteger(
     resolved.CODEX_CONTEXT_WINDOW,
     'context-window',
@@ -203,7 +203,7 @@ async function codexLaunch(agent, argv, env, tempRoot, { codexVersion } = {}) {
         codexVersion ? codexVersion() : readWindowsVersion('codex', env),
       ),
     );
-  const dir = await fs.mkdtemp(path.join(tempRoot, 'subc-codex-'));
+  const dir = await fs.mkdtemp(path.join(tempRoot, 'pisetu-codex-'));
   const cleanup = () => fs.rm(dir, { recursive: true, force: true });
   try {
     const file = path.join(dir, 'models.json');
@@ -243,7 +243,7 @@ function dshOverlay(env, context, maxTokens) {
         `          - id: '${id}'\n            name: '${id}'\n${modelSupportsVision(id) ? '            input: [text, image]\n' : ''}            contextWindow: ${context}\n            maxTokens: ${maxTokens}`,
     )
     .join('\n');
-  return `- id: llm-pi-ai\n  config:\n    providers:\n      subconscious:\n        apiKeyEnv: SUBCONSCIOUS_API_KEY\n        displayName: Subconscious Gateway\n        api: openai-completions\n        baseURL: !!js process.env.SUBCONSCIOUS_DSH_BASE_URL\n        headers:\n          x-subconscious-client: deepseek-harness\n        compat:\n          supportsDeveloperRole: false\n          maxTokensField: max_tokens\n        defaultContextWindow: ${context}\n        defaultMaxTokens: ${maxTokens}\n        models:\n${models}\n- id: agent-default-model\n  config:\n    provider: subconscious\n    model: '${env.MODEL}'\n`;
+  return `- id: llm-pi-ai\n  config:\n    providers:\n      pisetu:\n        apiKeyEnv: PISETU_API_KEY\n        displayName: Pi Setu Gateway\n        api: openai-completions\n        baseURL: !!js process.env.PISETU_DSH_BASE_URL\n        headers:\n          x-pi-setu-client: deepseek-harness\n        compat:\n          supportsDeveloperRole: false\n          maxTokensField: max_tokens\n        defaultContextWindow: ${context}\n        defaultMaxTokens: ${maxTokens}\n        models:\n${models}\n- id: agent-default-model\n  config:\n    provider: pisetu\n    model: '${env.MODEL}'\n`;
 }
 
 async function dshLaunch(agent, argv, env, tempRoot) {
@@ -262,10 +262,10 @@ async function dshLaunch(agent, argv, env, tempRoot) {
     'DEEPSEEK_HARNESS_MAX_TOKENS',
   );
   const text = dshOverlay(plan.env, context, maxTokens);
-  const dir = await fs.mkdtemp(path.join(tempRoot, 'subc-dsh-'));
+  const dir = await fs.mkdtemp(path.join(tempRoot, 'pisetu-dsh-'));
   const cleanup = () => fs.rm(dir, { recursive: true, force: true });
   try {
-    const file = path.join(dir, 'subconscious.cordis.yml');
+    const file = path.join(dir, 'pisetu.cordis.yml');
     await fs.writeFile(file, text, { mode: 0o600, flag: 'wx' });
     const argvWithFile = plan.argv.map((word, index) =>
       index < plan.templateWords ? word.replaceAll('{tempFile}', file) : word,

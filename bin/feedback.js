@@ -1,8 +1,8 @@
 /**
- * `subc feedback` — send a message to the Subconscious support team.
+ * `pisetu feedback` — send a message to the Pi Setu support team.
  *
  * POSTs to the platform's /api/cli/feedback endpoint with the profile's API
- * key; the platform emails support@subconscious.dev and posts to Slack.
+ * key; the platform emails support@paytm.com and posts to Slack.
  */
 
 import fs from 'node:fs/promises';
@@ -16,7 +16,7 @@ import { proxyAwareFetch } from './network.js';
 import { DEFAULT_PROFILE } from './profiles.js';
 
 export const FEEDBACK_API_PATH = '/api/cli/feedback';
-export const SUPPORT_EMAIL = 'support@subconscious.dev';
+export const SUPPORT_EMAIL = 'support@paytm.com';
 
 function feedbackOptionValue(argv, index) {
   const value = argv[index + 1];
@@ -241,7 +241,7 @@ export async function feedbackCommand(argv = [], options = {}) {
   if (!auth) {
     console.log(`\n  ${c.dim}Not logged in.${c.reset}`);
     console.log(
-      `  Run ${c.cyan}subc ${profileFlag}login${c.reset} to get started.\n`,
+      `  Run ${c.cyan}pisetu ${profileFlag}login${c.reset} to get started.\n`,
     );
     return;
   }
@@ -251,7 +251,7 @@ export async function feedbackCommand(argv = [], options = {}) {
     if (process.stdin.isTTY !== true) {
       console.error(`\n  ${c.red}A message is required.${c.reset}`);
       console.error(
-        `  Pass one with ${c.cyan}subc feedback --message "..."${c.reset}\n`,
+        `  Pass one with ${c.cyan}pisetu feedback --message "..."${c.reset}\n`,
       );
       process.exitCode = 1;
       return;
@@ -302,7 +302,7 @@ export async function feedbackCommand(argv = [], options = {}) {
       console.log(`\n  ${c.red}✗ Couldn't send your message.${c.reset}`);
       if (invalidKey) {
         console.log(
-          `  Run ${c.cyan}subc ${profileFlag}logout${c.reset} then ${c.cyan}subc ${profileFlag}login${c.reset} to re-authenticate.`,
+          `  Run ${c.cyan}pisetu ${profileFlag}logout${c.reset} then ${c.cyan}pisetu ${profileFlag}login${c.reset} to re-authenticate.`,
         );
       }
       console.log(
@@ -333,13 +333,13 @@ export async function feedbackCommand(argv = [], options = {}) {
 export function printFeedbackHelp() {
   console.log(`
 Usage:
-  subc feedback
-  subc feedback --subject "..." --message "..."
-  subc feedback --image ./screenshot.png
-  subc -p NAME feedback
-  subc feedback help
+  pisetu feedback
+  pisetu feedback --subject "..." --message "..."
+  pisetu feedback --image ./screenshot.png
+  pisetu -p NAME feedback
+  pisetu feedback help
 
-Send a message to the Subconscious support team (${SUPPORT_EMAIL}).
+Send a message to the Pi Setu support team (${SUPPORT_EMAIL}).
 Your CLI version, profile, and environment are included so support can
 triage without a back-and-forth.
 

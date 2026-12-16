@@ -1,9 +1,9 @@
 // Compressed request bodies for OpenCode: upload each large request to the
-// Subconscious gateway as zstd or gzip instead of identity JSON.
+// Pi Setu gateway as zstd or gzip instead of identity JSON.
 //
 // Coding agents resend the whole conversation on every request, so bodies
 // reach hundreds of KiB and can reach the 48 MiB gateway limit. Code-heavy
-// bodies shrink to about a quarter of their size. subc's OpenCode plugin
+// bodies shrink to about a quarter of their size. pisetu's OpenCode plugin
 // (plugin/server.ts) compresses a body after the image window and the size
 // compaction check, and both of those keep using the uncompressed size: the
 // gateway limit applies to the decompressed body.
@@ -37,8 +37,8 @@ import zlib from 'node:zlib';
  * compresses every main-session request (34 KiB and more).
  */
 export const COMPRESS_OVER_BYTES = 16 * 1024;
-/** The OpenCode provider ID subc gives the Subconscious gateway. */
-export const PROVIDER_ID = 'subconscious';
+/** The OpenCode provider ID pisetu gives the Pi Setu gateway. */
+export const PROVIDER_ID = 'pisetu';
 /** Responses to a compressed request that start the uncompressed resend. */
 export const RESEND_STATUSES = new Set([400, 415]);
 /**
@@ -77,7 +77,7 @@ export function availableEncodings(lib = zlib) {
 }
 
 /**
- * The encoding for this process from SUBCONSCIOUS_COMPRESS_REQUESTS: null
+ * The encoding for this process from PISETU_COMPRESS_REQUESTS: null
  * when the flag turns compression off, the named encoding when the runtime
  * has it, otherwise the best available one.
  *
@@ -110,14 +110,14 @@ export async function decompress(bytes, encoding) {
  * The compression state of one OpenCode process.
  *
  * @param {object} [options]
- * @param {string | undefined} [options.flag] SUBCONSCIOUS_COMPRESS_REQUESTS.
+ * @param {string | undefined} [options.flag] PISETU_COMPRESS_REQUESTS.
  * @param {string[]} [options.available] Encodings the runtime can produce.
  * @param {number} [options.threshold] Compress bodies larger than this.
  * @param {typeof fetch} [options.fetch] Sends the uncompressed resend.
  * @param {number} [options.resendTimeoutMs] Header wait for the resend.
  */
 export function createRequestCompression({
-  flag = process.env.SUBCONSCIOUS_COMPRESS_REQUESTS,
+  flag = process.env.PISETU_COMPRESS_REQUESTS,
   available = availableEncodings(),
   threshold = COMPRESS_OVER_BYTES,
   fetch: send = globalThis.fetch,

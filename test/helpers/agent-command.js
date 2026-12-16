@@ -4,15 +4,15 @@ import { launchPlan, resolveInputs } from '../../bin/agent-launch.js';
 import { planCommand, scriptCommand } from '../../bin/agent-spawn.js';
 
 /**
- * The command subc runs to launch an agent, from an env shaped like subc's
- * launch env (GATEWAY_URL, API_KEY, MODEL, SUBCONSCIOUS_MODELS, ...).
+ * The command pisetu runs to launch an agent, from an env shaped like pisetu's
+ * launch env (GATEWAY_URL, API_KEY, MODEL, PISETU_MODELS, ...).
  */
 export function launchCommand(id, { env, args = [], prompt } = {}) {
   const agent = agentById(id);
   return planCommand(agent, launchPlan(agent, { env, args, prompt }));
 }
 
-/** The command subc runs for `subc <agent> install|status|uninstall`. */
+/** The command pisetu runs for `pisetu <agent> install|status|uninstall`. */
 export function setupCommand(id, args, env) {
   const agent = agentById(id);
   return scriptCommand(

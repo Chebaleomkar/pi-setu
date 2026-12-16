@@ -6,9 +6,9 @@ import {
   fakeGateway,
   GOOD_KEY,
   MODELS,
+  pisetu,
   readRecords,
   run,
-  subc,
   t3Sandbox,
 } from './helpers/t3-sandbox.js';
 
@@ -25,7 +25,7 @@ async function box(options = {}) {
 }
 
 const install = (sandbox) =>
-  subc(sandbox, ['t3', 'install', '--provider', 'claude']);
+  pisetu(sandbox, ['t3', 'install', '--provider', 'claude']);
 
 function launch(sandbox, args, { log, env = {}, input } = {}) {
   return run(sandbox.claudeLauncher, args, {
@@ -230,7 +230,7 @@ test('a model outside the catalog runs as the profile model, with one stderr lin
     assert.equal(result.code, 0, result.stderr);
     assert.match(
       result.stderr,
-      /^subc-t3-claude: claude-\S+ is not in the Subconscious model catalog for this key, so Claude Code uses subconscious\/sandbox-a instead\.\n$/,
+      /^pisetu-t3-claude: claude-\S+ is not in the Pi Setu model catalog for this key, so Claude Code uses pisetu\/sandbox-a instead\.\n$/,
     );
   }
   // The --model flag wins over ANTHROPIC_MODEL in Claude Code, so the argv
@@ -258,7 +258,7 @@ test('an update that replaces the versioned file keeps the launcher working', {
   assert.equal((await readRecords(log)).length, 1);
 });
 
-test('install warns when T3 Code is too old to list the Subconscious models', {
+test('install warns when T3 Code is too old to list the Pi Setu models', {
   skip,
 }, async () => {
   const sandbox = await box();

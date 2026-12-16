@@ -1,4 +1,4 @@
-module github.com/subconscious-systems/subconscious/cli/tui
+module github.com/paytm/pi-setu/cli/tui
 
 go 1.26.8
 

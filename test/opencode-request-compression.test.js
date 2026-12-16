@@ -18,7 +18,7 @@ const BEST = HAS_ZSTD ? 'zstd' : 'gzip';
 
 function body(bytes) {
   return JSON.stringify({
-    model: 'subconscious/glm-5.3',
+    model: 'pisetu/glm-5.3',
     messages: [],
     pad: 'x'.repeat(bytes),
   });
@@ -30,14 +30,14 @@ function request(text, headers = {}) {
     headers: {
       'content-type': 'application/json',
       authorization: 'Bearer key',
-      'x-subconscious-client': 'opencode',
+      'x-pi-setu-client': 'opencode',
       ...headers,
     },
     body: text,
   });
 }
 
-async function compressed(compression, text, providerID = 'subconscious') {
+async function compressed(compression, text, providerID = 'pisetu') {
   return compression.compressRequest({
     providerID,
     request: request(text),
@@ -52,7 +52,7 @@ function recorder(status) {
     calls.push({
       encoding: req.headers.get('content-encoding'),
       authorization: req.headers.get('authorization'),
-      client: req.headers.get('x-subconscious-client'),
+      client: req.headers.get('x-pi-setu-client'),
       method: req.method,
       url: req.url,
       body: await req.text(),
@@ -91,7 +91,7 @@ test('a compressed request keeps its target and headers, and decodes to the body
     assert.equal(sent.headers.get('content-length'), null);
     assert.equal(sent.headers.get('content-type'), 'application/json');
     assert.equal(sent.headers.get('authorization'), 'Bearer key');
-    assert.equal(sent.headers.get('x-subconscious-client'), 'opencode');
+    assert.equal(sent.headers.get('x-pi-setu-client'), 'opencode');
     assert.equal(sent.method, 'POST');
     assert.equal(sent.url, TARGET);
     const wire = Buffer.from(await sent.arrayBuffer());
@@ -164,8 +164,8 @@ test('prefers zstd when the runtime has it, and gzip otherwise', () => {
 });
 
 function encodingWith(value) {
-  const env = { ...process.env, SUBCONSCIOUS_COMPRESS_REQUESTS: value };
-  if (value === undefined) delete env.SUBCONSCIOUS_COMPRESS_REQUESTS;
+  const env = { ...process.env, PISETU_COMPRESS_REQUESTS: value };
+  if (value === undefined) delete env.PISETU_COMPRESS_REQUESTS;
   const out = execFileSync(
     process.execPath,
     [
@@ -178,7 +178,7 @@ function encodingWith(value) {
   return out.trim();
 }
 
-test('SUBCONSCIOUS_COMPRESS_REQUESTS reaches the default state', () => {
+test('PISETU_COMPRESS_REQUESTS reaches the default state', () => {
   assert.equal(encodingWith(undefined), BEST);
   assert.equal(encodingWith('0'), 'null');
   assert.equal(encodingWith('off'), 'null');
@@ -216,7 +216,7 @@ test('a compressed request refused with 400 or 415 is resent uncompressed', asyn
     const text = body(5000);
     const sent = await compressed(compression, text);
     const resent = await compression.resendIdentity({
-      providerID: 'subconscious',
+      providerID: 'pisetu',
       request: sent,
       response: new Response('{"error":{}}', { status }),
     });
@@ -244,7 +244,7 @@ test('a genuine 400 that also fails uncompressed leaves compression on', async (
   });
   const sent = await compressed(compression, body(5000));
   const resent = await compression.resendIdentity({
-    providerID: 'subconscious',
+    providerID: 'pisetu',
     request: sent,
     response: new Response('{"error":{}}', { status: 400 }),
   });
@@ -265,7 +265,7 @@ test('other responses and requests are never resent', async () => {
   const sent = () => compressed(compression, body(5000));
   for (const status of [200, 401, 413, 429, 500]) {
     const resent = await compression.resendIdentity({
-      providerID: 'subconscious',
+      providerID: 'pisetu',
       request: await sent(),
       response: new Response('{}', { status }),
     });
@@ -274,7 +274,7 @@ test('other responses and requests are never resent', async () => {
   // An identity request that gets 400 is a genuine error.
   assert.equal(
     await compression.resendIdentity({
-      providerID: 'subconscious',
+      providerID: 'pisetu',
       request: request(body(5000)),
       response: new Response('{}', { status: 400 }),
     }),
@@ -301,7 +301,7 @@ test('after the gateway accepts a compressed request, only a 415 is resent', asy
   const text = body(5000);
   assert.equal(
     await compression.resendIdentity({
-      providerID: 'subconscious',
+      providerID: 'pisetu',
       request: await compressed(compression, text),
       response: new Response('{}', { status: 200 }),
     }),
@@ -311,7 +311,7 @@ test('after the gateway accepts a compressed request, only a 415 is resent', asy
   // error, so OpenCode gets it without a second upload.
   assert.equal(
     await compression.resendIdentity({
-      providerID: 'subconscious',
+      providerID: 'pisetu',
       request: await compressed(compression, text),
       response: new Response('{"error":{}}', { status: 400 }),
     }),
@@ -320,7 +320,7 @@ test('after the gateway accepts a compressed request, only a 415 is resent', asy
   assert.equal(calls.length, 0);
   // A 415 still means the gateway does not read this encoding.
   const resent = await compression.resendIdentity({
-    providerID: 'subconscious',
+    providerID: 'pisetu',
     request: await compressed(compression, text),
     response: new Response('{"error":{}}', { status: 415 }),
   });
@@ -344,7 +344,7 @@ test('a resend with no response in time rejects and leaves compression on', asyn
   });
   await assert.rejects(
     compression.resendIdentity({
-      providerID: 'subconscious',
+      providerID: 'pisetu',
       request: await compressed(compression, body(5000)),
       response: new Response('{}', { status: 400 }),
     }),
@@ -364,7 +364,7 @@ test('a resend that cannot be sent rejects and leaves compression on', async () 
   const sent = await compressed(compression, body(5000));
   await assert.rejects(
     compression.resendIdentity({
-      providerID: 'subconscious',
+      providerID: 'pisetu',
       request: sent,
       response: new Response('{}', { status: 400 }),
     }),

@@ -19,14 +19,14 @@ const selftest = fileURLToPath(
 test('direct npm publishing is blocked outside the npm-publish workflow', () => {
   const direct = spawnSync(process.execPath, [guard], {
     encoding: 'utf8',
-    env: { ...process.env, SUBCONSCIOUS_RELEASE_AUTOMATION: '' },
+    env: { ...process.env, PISETU_RELEASE_AUTOMATION: '' },
   });
   assert.notEqual(direct.status, 0);
   assert.match(direct.stderr, /npm-publish workflow/);
 
   const scripted = spawnSync(process.execPath, [guard], {
     encoding: 'utf8',
-    env: { ...process.env, SUBCONSCIOUS_RELEASE_AUTOMATION: '1' },
+    env: { ...process.env, PISETU_RELEASE_AUTOMATION: '1' },
   });
   assert.equal(scripted.status, 0, scripted.stderr);
 });
@@ -54,7 +54,7 @@ test('the CLI package only publishes from the npm-publish workflow', async () =>
       workflow.indexOf('npm publish --access public'),
     'the release tag is verified before npm publish',
   );
-  assert.match(workflow, /SUBCONSCIOUS_RELEASE_AUTOMATION: "1"/);
+  assert.match(workflow, /PISETU_RELEASE_AUTOMATION: "1"/);
   assert.match(workflow, /npm publish --access public/);
   assert.match(workflow, /id-token: write/);
   assert.match(workflow, /name: sbom-buildinfo/);
@@ -124,7 +124,7 @@ test('GitHub actions are pinned to commit SHAs', async () => {
 });
 
 test('prepare skips hook install when simple-git-hooks is not installed', async () => {
-  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'subc-prepare-'));
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'pisetu-prepare-'));
   const script = path.join(dir, 'install-git-hooks.mjs');
   await fs.copyFile(hooks, script);
   try {

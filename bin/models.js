@@ -251,8 +251,8 @@ export async function resolveModelCatalog({
   signal,
 }) {
   // The pinned path serves a caller that names its catalog (a benchmark run,
-  // a CI job) and, in practice, a subc launched from inside a subc-launched
-  // agent, which exports SUBCONSCIOUS_MODELS. Pinning fixes the ids, not
+  // a CI job) and, in practice, a pisetu launched from inside a pisetu-launched
+  // agent, which exports PISETU_MODELS. Pinning fixes the ids, not
   // their descriptions: metadata inherited from the parent launch keeps
   // per-model limits and modalities correct, and without it the pinned ids
   // fall back to the packaged registry.
@@ -261,7 +261,7 @@ export async function resolveModelCatalog({
     return {
       models: normalizeModelIds(pinned, selectedModel),
       defaultModels: normalizeModelIds(pinned, selectedModel),
-      entries: catalogEntriesFromMetadata(process.env.SUBC_MODEL_METADATA),
+      entries: catalogEntriesFromMetadata(process.env.PISETU_MODEL_METADATA),
       source: 'pinned',
       error: null,
     };

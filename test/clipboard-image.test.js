@@ -8,7 +8,9 @@ import { readClipboardImage } from '../bin/clipboard-image.js';
 test('Linux clipboard supports PNG and JPEG through Wayland and X11 tools', {
   skip: process.platform !== 'linux',
 }, async () => {
-  const directory = await fs.mkdtemp(path.join(os.tmpdir(), 'subc-clipboard-'));
+  const directory = await fs.mkdtemp(
+    path.join(os.tmpdir(), 'pisetu-clipboard-'),
+  );
   const originalPath = process.env.PATH;
   try {
     process.env.PATH = `${directory}:${originalPath}`;

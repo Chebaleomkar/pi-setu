@@ -8,27 +8,27 @@
     "deepseek-harness"
   ],
   "defaults": {
-    "model": "subconscious/deepseek-v4.1-flash-1214-marathon",
+    "model": "pisetu/deepseek-v4.1-flash-1214-marathon",
     "models": [
-      "subconscious/deepseek-v4.1-flash-1214-marathon",
-      "subconscious/deepseek-v4.1-flash-1017",
-      "subconscious/glm-5.3-marathon",
-      "subconscious/glm-5.2",
-      "subconscious/tim-qwen3.6-27b",
-      "subconscious/deepseek-v4-flash-marathon",
-      "subconscious/deepseek-v4.1-flash-marathon"
+      "pisetu/deepseek-v4.1-flash-1214-marathon",
+      "pisetu/deepseek-v4.1-flash-1017",
+      "pisetu/glm-5.3-marathon",
+      "pisetu/glm-5.2",
+      "pisetu/tim-qwen3.6-27b",
+      "pisetu/deepseek-v4-flash-marathon",
+      "pisetu/deepseek-v4.1-flash-marathon"
     ],
-    "baseUrl": "https://api.subconscious.dev"
+    "baseUrl": "https://api.inference.paytm.com"
   },
   "model_capabilities": {
-    "subconscious/deepseek-v4.1-flash-marathon": { "vision": true }
+    "pisetu/deepseek-v4.1-flash-marathon": { "vision": true }
   },
   "inputs": [
     {
       "name": "GATEWAY_URL",
       "group": "shared",
       "label": "Gateway URL",
-      "description": "Subconscious gateway origin shared by every integration.",
+      "description": "Pi Setu gateway origin shared by every integration.",
       "type": "url",
       "required": true
     },

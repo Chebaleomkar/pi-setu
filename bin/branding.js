@@ -1,6 +1,6 @@
 import { BRAND_ORANGE, colorEnabled } from './colors.js';
 
-// The compact terminal raster used by Subconscious Code. It preserves the
+// The compact terminal raster used by Pi Setu. It preserves the
 // proportions of logo.svg while remaining crisp in an 8-row terminal cell.
 export const LOGO_GLYPH = '✻';
 export const LOGO_ART_SMALL_LINES = [
@@ -22,7 +22,7 @@ export function renderBanner(options = {}) {
   const isTTY = options.isTTY ?? process.stdout.isTTY === true;
   const term = options.term ?? process.env.TERM;
   const color = options.color ?? colorEnabled;
-  const title = color ? `${BOLD}Subconscious CLI${RESET}` : 'Subconscious CLI';
+  const title = color ? `${BOLD}Pi Setu CLI${RESET}` : 'Pi Setu CLI';
 
   // Avoid multi-line art in logs and pipes. Interactive NO_COLOR sessions
   // still get the same logo without ANSI styling.

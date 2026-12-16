@@ -1,6 +1,6 @@
 import { spawn } from 'node:child_process';
 
-const SERVICE = 'subconscious-cli';
+const SERVICE = 'pi-setu-cli';
 const KEYCHAIN_LABEL = 'macOS Keychain';
 // API keys and profile names only use these characters. Anything else could
 // break out of the quoted `security -i` command, so it is never sent.
@@ -35,10 +35,10 @@ export function runCommand(cmd, args, input) {
 const quote = (value) => `"${value}"`;
 
 /**
- * Where `subc login` keeps the API key. On macOS it is the login Keychain,
+ * Where `pisetu login` keeps the API key. On macOS it is the login Keychain,
  * through the built-in `security` tool; the secret goes over stdin so it
  * never shows in the process list. Everywhere else, and when
- * SUBC_CREDENTIAL_STORE=file, there is no store and callers fall back to the
+ * PISETU_CREDENTIAL_STORE=file, there is no store and callers fall back to the
  * 0600 config file. Each operation reports failure instead of throwing, so a
  * locked Keychain (an SSH session) falls back too.
  */
@@ -47,8 +47,9 @@ export function createCredentialStore({
   env = process.env,
   run = runCommand,
 } = {}) {
-  const enabled = platform === 'darwin' && env.SUBC_CREDENTIAL_STORE !== 'file';
-  const configDir = env.SUBC_CONFIG_DIR?.trim();
+  const enabled =
+    platform === 'darwin' && env.PISETU_CREDENTIAL_STORE !== 'file';
+  const configDir = env.PISETU_CONFIG_DIR?.trim();
   const service = configDir ? `${SERVICE} (${configDir})` : SERVICE;
 
   async function read(account) {

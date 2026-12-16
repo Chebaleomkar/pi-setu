@@ -1,9 +1,9 @@
 {
-  "name": "subconscious-cli",
+  "name": "pi-setu-cli",
   "version": "9.4.2",
-  "description": "CLI for Subconscious — run Subconscious Code, Claude Code, Codex, OpenCode, DeepSeek Harness, Copilot, and Pi",
+  "description": "CLI for Pi Setu — route Claude Code, Codex, OpenCode, DeepSeek Harness, Copilot, and Pi to the Paytm inference platform",
   "bin": {
-    "subc": "bin/cli.js"
+    "pisetu": "bin/cli.js"
   },
   "scripts": {
     "build:tui": "node scripts/build-tui.js",
@@ -27,10 +27,10 @@
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/subconscious-systems/subconscious.git"
+    "url": "git+https://github.com/paytm/pi-setu.git"
   },
   "keywords": [
-    "subconscious",
+    "pi-setu",
     "ai",
     "cli",
     "api-key",
@@ -45,7 +45,7 @@
     "deepseek-harness",
     "launcher"
   ],
-  "author": "Subconscious Systems",
+  "author": "Paytm",
   "license": "MIT",
   "simple-git-hooks": {
     "commit-msg": "npx --no-install commitlint --edit $1"

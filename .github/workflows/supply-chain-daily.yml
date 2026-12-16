@@ -34,7 +34,7 @@ jobs:
       - name: Resolve the published tag
         id: published
         run: |
-          version="$(npm view subconscious-cli version)"
+          version="$(npm view pi-setu-cli version)"
           tag="v${version}"
           git fetch origin "refs/tags/${tag}:refs/tags/${tag}"
           git worktree add --detach "$RUNNER_TEMP/published" "$tag"

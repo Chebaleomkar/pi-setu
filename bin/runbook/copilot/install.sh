@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# ── Subconscious API Gateway — GitHub Copilot in VS Code setup ────────────────
+# ── Pi Setu API Gateway — GitHub Copilot in VS Code setup ────────────────
 # Point GitHub Copilot Chat in VS Code at your gateway and install the prompt
 # hook that chains Copilot turns into one conversation.
 #
@@ -17,7 +17,7 @@
 # requires it to be entered through its UI (the script writes a stable
 # ${input:chat.lm.secret.*} reference, and you paste the key once via Manage
 # Language Models). The API key for the hooks is read from .env or --api-key
-# and stored in ~/.copilot/subconscious-hooks.env (mode 600).
+# and stored in ~/.copilot/pisetu-hooks.env (mode 600).
 #
 # Assumes VS Code is installed globally (Code or Code - Insiders). Restart
 # VS Code after install so it reloads chatLanguageModels.json and hooks.
@@ -27,14 +27,14 @@
 #
 #   [
 #     {
-#       "name": "Subconscious Gateway",
+#       "name": "Pi Setu Gateway",
 #       "vendor": "customendpoint",
-#       "apiKey": "${input:chat.lm.secret.subconscious-gateway}",
+#       "apiKey": "${input:chat.lm.secret.pisetu-gateway}",
 #       "apiType": "messages",
 #       "models": [
 #         {
-#           "id": "subconscious/glm-5.3-marathon",
-#           "name": "Subconscious GLM 5.3 Marathon",
+#           "id": "pisetu/glm-5.3-marathon",
+#           "name": "Pi Setu GLM 5.3 Marathon",
 #           "url": "https://your-gateway.example/v1/messages",
 #           "toolCalling": true,
 #           "vision": false,
@@ -42,7 +42,7 @@
 #           "maxOutputTokens": 65536,
 #           "thinking": true,
 #           "streaming": true,
-#           "requestHeaders": { "x-subconscious-client": "copilot" }
+#           "requestHeaders": { "x-pi-setu-client": "copilot" }
 #         }
 #       ]
 #     }
@@ -53,11 +53,11 @@
 #   UserPromptSubmit -> conversation_ensure
 # The gateway fingerprints prompts and chains turns. It does not track
 # compactions or subagents, so they need no hooks. The
-# x-subconscious-client: copilot header (hook script + model requestHeaders)
+# x-pi-setu-client: copilot header (hook script + model requestHeaders)
 # classifies the traffic.
 #
 # Older versions also registered a PreCompact hook and kept pending-compaction
-# markers in ~/.copilot/subconscious-compact-pending. install rewrites the
+# markers in ~/.copilot/pisetu-compact-pending. install rewrites the
 # hooks file without PreCompact and deletes that directory.
 # hooks: https://code.visualstudio.com/docs/copilot/customization/hooks
 # ─────────────────────────────────────────────────────────────────────────────
@@ -83,25 +83,25 @@ VSCODE_APP="${VSCODE_APP:-}"  # auto-detected: Code | Code - Insiders | VSCodium
 # key is silently dropped (microsoft/vscode#322299). The secret itself must be
 # entered through VS Code's UI ("Add Models" → "Custom Endpoint"). The script
 # writes a stable secret id so you only enter the key once.
-SECRET_ID="chat.lm.secret.subconscious-gateway"
+SECRET_ID="chat.lm.secret.pisetu-gateway"
 
 # Hooks are installed user-wide under ~/.copilot (VS Code user hooks dir).
 COPILOT_DIR="${HOME}/.copilot"
 HOOKS_DIR="${COPILOT_DIR}/hooks"
-HOOK_DST="${HOOKS_DIR}/subconscious-hook.sh"
-HOOKS_JSON="${HOOKS_DIR}/subconscious-hooks.json"
-ENV_FILE="${COPILOT_DIR}/subconscious-hooks.env"
+HOOK_DST="${HOOKS_DIR}/pisetu-hook.sh"
+HOOKS_JSON="${HOOKS_DIR}/pisetu-hooks.json"
+ENV_FILE="${COPILOT_DIR}/pisetu-hooks.env"
 # Pending-compaction markers written by the PreCompact hook of older versions.
-LEGACY_PENDING_DIR="${COPILOT_DIR}/subconscious-compact-pending"
+LEGACY_PENDING_DIR="${COPILOT_DIR}/pisetu-compact-pending"
 
 usage() {
   cat <<'EOF'
 Usage:
-  subc copilot install [--gateway-url URL] [--api-key KEY]
-  subc copilot uninstall
-  subc copilot status
+  pisetu copilot install [--gateway-url URL] [--api-key KEY]
+  pisetu copilot uninstall
+  pisetu copilot status
 
-`install` is the default subcommand. It writes a "Subconscious Gateway"
+`install` is the default subcommand. It writes a "Pi Setu Gateway"
 Custom Endpoint provider into VS Code's user-wide chatLanguageModels.json
 AND installs a VS Code UserPromptSubmit hook that chains Copilot turns into
 one conversation. It also removes the PreCompact hook and the pending-compaction
@@ -113,10 +113,10 @@ ${input:chat.lm.secret.*} reference into chatLanguageModels.json, and you
 paste the key once via Manage Language Models).
 
 The API key for the hooks is read from the profile env or --api-key and
-stored in ~/.copilot/subconscious-hooks.env (mode 600).
+stored in ~/.copilot/pisetu-hooks.env (mode 600).
 
 Reads GATEWAY_URL, API_KEY, the model catalog, and the COPILOT_* settings
-from the env subc passes. Restart VS Code after install.
+from the env pisetu passes. Restart VS Code after install.
 
 Options:
   --gateway-url URL         Gateway origin (default: $GATEWAY_URL)
@@ -168,8 +168,8 @@ while [[ $# -gt 0 ]]; do
   esac
 done
 
-PROVIDER_NAME="Subconscious Gateway"
-MARKER='Subconscious Gateway'
+PROVIDER_NAME="Pi Setu Gateway"
+MARKER='Pi Setu Gateway'
 
 require_cmds() {
   local missing=0
@@ -237,8 +237,8 @@ detect_vscode_dir() {
 # The ${input:...} prefix VS Code uses to reference secrets in chatLanguageModels.json.
 INPUT_PREFIX='${input:'
 
-# Strip any prior Subconscious provider entry, preserving other providers.
-strip_subconscious() {
+# Strip any prior Pi Setu provider entry, preserving other providers.
+strip_pisetu() {
   local file="$1"
   if [[ ! -f "$file" ]]; then
     echo "[]"
@@ -266,7 +266,7 @@ write_config() {
 
   mkdir -p "$user_dir"
   local existing
-  if ! existing="$(strip_subconscious "$models_json")"; then
+  if ! existing="$(strip_pisetu "$models_json")"; then
     echo "Cannot read $models_json; leaving it unchanged" >&2
     return 1
   fi
@@ -274,11 +274,11 @@ write_config() {
   local provider_models='[]' model_id vision
   while IFS= read -r model_id; do
     vision=false
-    if subc_model_supports_vision "$model_id"; then vision=true; fi
+    if pisetu_model_supports_vision "$model_id"; then vision=true; fi
     provider_models=$(jq -cn \
       --argjson models "$provider_models" \
       --arg modelId "$model_id" \
-      --arg modelName "Subconscious ${model_id}" \
+      --arg modelName "Pi Setu ${model_id}" \
       --arg url "$messages_url" \
       --argjson vision "$vision" \
       --argjson maxIn "$MAX_INPUT_TOKENS" \
@@ -293,9 +293,9 @@ write_config() {
         maxOutputTokens: $maxOut,
         thinking: true,
         streaming: true,
-        requestHeaders: { "x-subconscious-client": "copilot" }
+        requestHeaders: { "x-pi-setu-client": "copilot" }
       }]') || return 1
-  done <<< "$SUBC_MODEL_IDS"
+  done <<< "$PISETU_MODEL_IDS"
 
   local new_provider
   new_provider=$(jq -n \
@@ -327,7 +327,7 @@ uninstall_config() {
   local models_json="${user_dir}/chatLanguageModels.json"
   if [[ -f "$models_json" ]]; then
     local existing
-    if ! existing="$(strip_subconscious "$models_json")"; then
+    if ! existing="$(strip_pisetu "$models_json")"; then
       echo "Cannot read $models_json; leaving it unchanged" >&2
       return 1
     fi
@@ -338,9 +338,9 @@ uninstall_config() {
         rm -f "$tmp"
         return 1
       fi
-      echo "Removed Subconscious provider from $models_json"
+      echo "Removed Pi Setu provider from $models_json"
     else
-      echo "No Subconscious provider found in $models_json"
+      echo "No Pi Setu provider found in $models_json"
     fi
   else
     echo "No chatLanguageModels.json at $models_json"
@@ -352,9 +352,9 @@ uninstall_config() {
 write_hooks_env() {
   umask 077
   {
-    echo '# Generated by subc — do not commit secrets.'
-    subc_env_line SUBCONSCIOUS_GATEWAY_URL "$GATEWAY_URL"
-    subc_env_line SUBCONSCIOUS_API_KEY "$API_KEY"
+    echo '# Generated by pisetu — do not commit secrets.'
+    pisetu_env_line PISETU_GATEWAY_URL "$GATEWAY_URL"
+    pisetu_env_line PISETU_API_KEY "$API_KEY"
   } >"$ENV_FILE"
   chmod 600 "$ENV_FILE"
 }
@@ -397,9 +397,9 @@ hooks_status() {
     echo "hooks env: $ENV_FILE (present)"
     # shellcheck disable=SC1090
     source "$ENV_FILE"
-    echo "gateway: ${SUBCONSCIOUS_GATEWAY_URL:-unset}"
-    if [[ -n "${SUBCONSCIOUS_API_KEY:-}" ]]; then
-      echo "hooks api key: set (${#SUBCONSCIOUS_API_KEY} chars)"
+    echo "gateway: ${PISETU_GATEWAY_URL:-unset}"
+    if [[ -n "${PISETU_API_KEY:-}" ]]; then
+      echo "hooks api key: set (${#PISETU_API_KEY} chars)"
     else
       echo "hooks api key: unset"
     fi
@@ -438,13 +438,13 @@ case "$COMMAND" in
     fi
     USER_DIR="$(detect_vscode_dir)"
     WRITTEN="$(write_config "$USER_DIR")"
-    echo "Installed Subconscious Copilot provider into $WRITTEN"
+    echo "Installed Pi Setu Copilot provider into $WRITTEN"
     echo "Gateway base URL: ${GATEWAY_URL%/}/v1"
     install_hook_script
     write_hooks_env
     write_hooks_json
     remove_legacy_compaction
-    echo "Installed Subconscious Copilot prompt hook into $COPILOT_DIR"
+    echo "Installed Pi Setu Copilot prompt hook into $COPILOT_DIR"
     echo ""
     echo "IMPORTANT: VS Code requires the model API key to be stored in its"
     echo "secret store — a plaintext key in the JSON is silently dropped."
@@ -452,20 +452,20 @@ case "$COMMAND" in
     echo ""
     echo "  1. Restart VS Code (fully quit, not just reload)."
     echo "  2. Open Chat → model picker (gear) → Manage Language Models."
-    echo "  3. Find 'Subconscious Gateway' → click the key icon to set the API key."
+    echo "  3. Find 'Pi Setu Gateway' → click the key icon to set the API key."
     echo "  4. Paste your gateway API key (sk-gw-...)."
     echo ""
-    echo "The hook uses a separate API key from ~/.copilot/subconscious-hooks.env."
+    echo "The hook uses a separate API key from ~/.copilot/pisetu-hooks.env."
     echo "Both keys can be the same gateway API key."
     echo ""
-    echo "After restart, choose a Subconscious model from the model picker."
+    echo "After restart, choose a Pi Setu model from the model picker."
     ;;
   uninstall)
     require_cmds
     USER_DIR="$(detect_vscode_dir)"
     uninstall_config "$USER_DIR"
     uninstall_hooks
-    echo "Removed Subconscious Copilot hooks from $COPILOT_DIR"
+    echo "Removed Pi Setu Copilot hooks from $COPILOT_DIR"
     echo "Restart VS Code for the change to take effect."
     ;;
   status)

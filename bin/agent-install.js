@@ -137,7 +137,7 @@ function waitForEnter(prompt) {
   });
 }
 
-/** Print the install command and official install page; subc runs neither. */
+/** Print the install command and official install page; pisetu runs neither. */
 function printInstallAdvice(agent) {
   const { command, url } = installAdvice(agent);
   if (command) console.error(`    ${c.cyan}${command}${c.reset}`);
@@ -152,7 +152,7 @@ export function locateAgent(agent) {
 }
 
 /**
- * Return the directory that holds the agent's binary. subc never installs a
+ * Return the directory that holds the agent's binary. pisetu never installs a
  * third-party agent: when the binary is missing it prints how to install it
  * and exits 127, in every shell.
  */
@@ -165,7 +165,7 @@ export async function ensureInstalled(agent) {
     `\n  ${c.red}${agent.name} isn't installed${c.reset} ${c.dim}(\`${bin}\` not found on PATH).${c.reset}`,
   );
   console.error(
-    `  subc doesn't install ${agent.name}. Install it yourself, then re-run ${c.cyan}subc ${agentCommandName(agent)}${c.reset}.\n`,
+    `  pisetu doesn't install ${agent.name}. Install it yourself, then re-run ${c.cyan}pisetu ${agentCommandName(agent)}${c.reset}.\n`,
   );
   printInstallAdvice(agent);
   process.exit(127);

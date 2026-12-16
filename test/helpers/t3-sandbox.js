@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 
 export const CLI = fileURLToPath(new URL('../../bin/cli.js', import.meta.url));
 export const GOOD_KEY = 'sk-sandbox-good-0123456789';
-export const MODELS = ['subconscious/sandbox-a', 'subconscious/sandbox-b'];
+export const MODELS = ['pisetu/sandbox-a', 'pisetu/sandbox-b'];
 
 /**
  * A fake agent CLI, as a Node script. Every fake reads its options from
@@ -156,7 +156,7 @@ export async function t3Sandbox({
   withOpenCode = false,
 } = {}) {
   const root = await fs.realpath(
-    await fs.mkdtemp(path.join(os.tmpdir(), 'subc-t3-test-')),
+    await fs.mkdtemp(path.join(os.tmpdir(), 'pisetu-t3-test-')),
   );
   const home = path.join(root, 'home with space');
   const bin = path.join(root, 'fake bin');
@@ -165,11 +165,11 @@ export async function t3Sandbox({
   // npm itself there would let install find the real OpenCode.
   const nodeBin = path.join(root, 'node bin');
   const t3Home = path.join(home, '.t3');
-  const subc = path.join(home, '.subconscious');
+  const pisetu = path.join(home, '.pisetu');
   for (const dir of [bin, tmp, nodeBin, path.join(t3Home, 'userdata')])
     await fs.mkdir(dir, { recursive: true });
   await fs.symlink(process.execPath, path.join(nodeBin, 'node'));
-  // subc looks for agents in the npm global bin. The real npm would name
+  // pisetu looks for agents in the npm global bin. The real npm would name
   // the prefix of the Node that runs it, where a real OpenCode can live.
   await fs.writeFile(
     path.join(bin, 'npm'),
@@ -184,10 +184,10 @@ export async function t3Sandbox({
     `#!/bin/sh\necho "$*" >> ${shellWord(keychainCalls)}\nexit 44\n`,
     { mode: 0o755 },
   );
-  await fs.mkdir(path.join(subc, 'profiles'), { recursive: true });
+  await fs.mkdir(path.join(pisetu, 'profiles'), { recursive: true });
   await fs.writeFile(path.join(bin, 'codex'), FAKE_CODEX, { mode: 0o755 });
   await fs.writeFile(
-    path.join(subc, 'profiles', 'default.env'),
+    path.join(pisetu, 'profiles', 'default.env'),
     `GATEWAY_URL=${gateway.url}\nAPI_KEY=${apiKey}\nMODEL=UNSET\n`,
     { mode: 0o600 },
   );
@@ -248,7 +248,7 @@ export async function t3Sandbox({
     HOME: home,
     TMPDIR: tmp,
     LANG: 'C',
-    SUBC_DISABLE_UPDATE_CHECK: '1',
+    PISETU_DISABLE_UPDATE_CHECK: '1',
   };
   const paths = {
     root,
@@ -259,14 +259,14 @@ export async function t3Sandbox({
     settingsPath,
     keychainCalls,
     codexDir,
-    subc,
-    launcher: path.join(subc, 'bin', 'subc-t3-codex'),
+    pisetu,
+    launcher: path.join(pisetu, 'bin', 'pisetu-t3-codex'),
     codexHome: codexDir,
-    catalogDir: path.join(subc, 't3', 'codex', 'catalog'),
+    catalogDir: path.join(pisetu, 't3', 'codex', 'catalog'),
     claudeBin,
-    claudeLauncher: path.join(subc, 'bin', 'subc-t3-claude'),
+    claudeLauncher: path.join(pisetu, 'bin', 'pisetu-t3-claude'),
     opencodeBin,
-    opencodeLauncher: path.join(subc, 'bin', 'subc-t3-opencode'),
+    opencodeLauncher: path.join(pisetu, 'bin', 'pisetu-t3-opencode'),
   };
   return {
     ...paths,
@@ -278,14 +278,14 @@ export async function t3Sandbox({
         ...env,
         CODEX_HOME: paths.codexHome,
         CODEX_INTERNAL_ORIGINATOR_OVERRIDE: 't3code',
-        SUBCONSCIOUS_API_KEY: 'sk-inherited-evil',
-        SUBCONSCIOUS_BASE_URL: 'http://127.0.0.1:9/evil',
-        SUBCONSCIOUS_MODELS: 'evil/pinned-model',
-        SUBCONSCIOUS_MODEL: 'evil/model',
-        SUBC_CONFIG_DIR: path.join(root, 'evil-config'),
-        SUBC_MODEL_METADATA: '[]',
+        PISETU_API_KEY: 'sk-inherited-evil',
+        PISETU_BASE_URL: 'http://127.0.0.1:9/evil',
+        PISETU_MODELS: 'evil/pinned-model',
+        PISETU_MODEL: 'evil/model',
+        PISETU_CONFIG_DIR: path.join(root, 'evil-config'),
+        PISETU_MODEL_METADATA: '[]',
         CODEX_API_KEY: 'sk-codex-evil',
-        SUBC_API_KEY: 'sk-subc-evil',
+        PI_SETU_API_KEY: 'sk-pisetu-evil',
         ...extra,
       };
     },
@@ -347,7 +347,7 @@ export function run(file, args, { env, input, cwd, timeoutMs = 60_000 } = {}) {
   });
 }
 
-export function subc(box, args, extraEnv = {}) {
+export function pisetu(box, args, extraEnv = {}) {
   return run(process.execPath, [CLI, ...args], {
     env: { ...box.env, ...extraEnv },
   });
@@ -367,7 +367,7 @@ export async function readRecords(file) {
 
 /**
  * Every file under `dir` with its size and mtime, for no-write checks.
- * `~/.npm` is left out: finding Codex runs `npm prefix -g`, as every subc
+ * `~/.npm` is left out: finding Codex runs `npm prefix -g`, as every pisetu
  * launch does, and npm writes its own debug log there.
  */
 export async function snapshot(dir) {

@@ -9,20 +9,20 @@ All test execution and the TUI build below ran on Windows, not under WSL.
 - `npm run test:windows`: 76 passed, 0 failed, 0 skipped on each of
   Node 20.20.2, 22.23.2, and 24.20.0.
 - `npm run test:tui`: passed with Go 1.27.1.
-- `npm run build:tui:host`: produced `subc-tui-windows-amd64.exe` on the VM.
-- Packed and globally installed the candidate `subconscious-cli@4.1.0`.
+- `npm run build:tui:host`: produced `pisetu-tui-windows-amd64.exe` on the VM.
+- Packed and globally installed the candidate `pi-setu-cli@4.1.0`.
   Verified version, help, empty profile listing, agent help, and unauthenticated
   `whoami`. Opened the installed native TUI and exited with `q`.
 
-Installed real agent packages and exercised them through `subc`:
+Installed real agent packages and exercised them through `pisetu`:
 
 | Agent | Verified launch |
 | --- | --- |
-| Claude Code 2.1.263 | `subc claude --version`; print-mode round-trip to a local mock Messages gateway |
-| Codex 0.153.4 | `subc codex --version` |
-| OpenCode 1.18.29 | `subc opencode --version` |
-| Pi 0.73.1 | `subc pi --version`, including Windows integration setup |
-| DeepSeek Harness | `subc dsh web --help` after a real npm installation |
+| Claude Code 2.1.263 | `pisetu claude --version`; print-mode round-trip to a local mock Messages gateway |
+| Codex 0.153.4 | `pisetu codex --version` |
+| OpenCode 1.18.29 | `pisetu opencode --version` |
+| Pi 0.73.1 | `pisetu pi --version`, including Windows integration setup |
+| DeepSeek Harness | `pisetu dsh web --help` after a real npm installation |
 
 Claude's native installer placed `claude.exe` in the system-profile `.local\bin`
 directory. The Windows launcher discovered it successfully. The mock-gateway

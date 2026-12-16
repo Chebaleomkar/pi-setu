@@ -644,7 +644,7 @@ export function printSessions(sessions) {
     );
   }
   console.log(
-    `\n  Resume with ${c.cyan}subc sessions resume <session-key>${c.reset} or add ${c.cyan}--harness codex${c.reset}.\n`,
+    `\n  Resume with ${c.cyan}pisetu sessions resume <session-key>${c.reset} or add ${c.cyan}--harness codex${c.reset}.\n`,
   );
 }
 
@@ -662,7 +662,7 @@ export async function sessionsCommand(argv, options = {}) {
   let session = sessionByKey(sessions, key);
   if (!session)
     throw new Error(
-      `Session '${key}' was not found. Run subc sessions to refresh the list.`,
+      `Session '${key}' was not found. Run pisetu sessions to refresh the list.`,
     );
   session = await hydrateSession(session);
   const harnessIndex = argv.indexOf('--harness');

@@ -12,6 +12,6 @@
   "include": [
     "bin/runbook/opencode/opencode-plugin.d.ts",
     "bin/runbook/image-window/index.ts",
-    "bin/runbook/opencode/subconscious-image-window.ts"
+    "bin/runbook/opencode/pisetu-image-window.ts"
   ]
 }

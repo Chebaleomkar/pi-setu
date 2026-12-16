@@ -14,7 +14,9 @@ import { after, test } from 'node:test';
 
 const hook = new URL('../bin/runbook/copilot/hook.sh', import.meta.url)
   .pathname;
-const testDir = await fs.mkdtemp(path.join(os.tmpdir(), 'subc-copilot-argv-'));
+const testDir = await fs.mkdtemp(
+  path.join(os.tmpdir(), 'pisetu-copilot-argv-'),
+);
 const binDir = path.join(testDir, 'bin');
 const apiKey = 'sk-test-argv-check';
 const prompt = 'argv check prompt text';
@@ -96,9 +98,9 @@ function hookEnv(home, logs) {
     ...process.env,
     PATH: `${binDir}${path.delimiter}${process.env.PATH}`,
     HOME: home,
-    SUBCONSCIOUS_GATEWAY_URL: 'http://127.0.0.1:9',
-    SUBCONSCIOUS_API_KEY: apiKey,
-    SUBCONSCIOUS_HOOKS_ENV: path.join(home, 'missing.env'),
+    PISETU_GATEWAY_URL: 'http://127.0.0.1:9',
+    PISETU_API_KEY: apiKey,
+    PISETU_HOOKS_ENV: path.join(home, 'missing.env'),
     CURL_ARGS: logs.args,
     CURL_HEADER_FILES: logs.headers,
     CURL_BODY: logs.body,
@@ -111,7 +113,7 @@ function inputFor(promptText) {
     hook_event_name: 'UserPromptSubmit',
     session_id: 'copilot-argv',
     prompt: promptText,
-    cwd: '/workspace/subconscious',
+    cwd: '/workspace/pisetu',
   };
 }
 
@@ -150,7 +152,7 @@ test('the Copilot hook keeps the API key and prompt out of the argv of every pro
     event: 'conversation_ensure',
     conversation_id: 'copilot-argv',
     prompt,
-    workspace: 'subconscious',
+    workspace: 'pisetu',
     hook_event_name: 'UserPromptSubmit',
   });
 });
@@ -177,9 +179,9 @@ test('the Copilot hook still reports the prompt to the gateway over real curl', 
     const env = {
       ...process.env,
       HOME: home,
-      SUBCONSCIOUS_GATEWAY_URL: `http://127.0.0.1:${port}`,
-      SUBCONSCIOUS_API_KEY: apiKey,
-      SUBCONSCIOUS_HOOKS_ENV: path.join(home, 'missing.env'),
+      PISETU_GATEWAY_URL: `http://127.0.0.1:${port}`,
+      PISETU_API_KEY: apiKey,
+      PISETU_HOOKS_ENV: path.join(home, 'missing.env'),
     };
     const reportedPrompt = 'line one\nline "two"';
     const result = await fireHook(env, inputFor(reportedPrompt));
@@ -188,7 +190,7 @@ test('the Copilot hook still reports the prompt to the gateway over real curl', 
     assert.equal(reports[0].url, '/v1/agent-hooks');
     assert.equal(reports[0].headers.authorization, `Bearer ${apiKey}`);
     assert.equal(reports[0].headers['content-type'], 'application/json');
-    assert.equal(reports[0].headers['x-subconscious-client'], 'copilot');
+    assert.equal(reports[0].headers['x-pi-setu-client'], 'copilot');
     assert.equal(JSON.parse(reports[0].body).prompt, reportedPrompt);
   } finally {
     server.closeAllConnections();

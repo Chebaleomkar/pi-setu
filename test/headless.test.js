@@ -21,7 +21,7 @@ let PROMPT = PROMPTS[0];
 const EXTRA = ['--extra-flag', 'value'];
 // Each runbook drops the separator, so the agent sees the same options.
 const EXTRA_FORMS = [EXTRA, ['--', ...EXTRA]];
-const MODEL = 'subconscious/glm-5.3-marathon';
+const MODEL = 'pisetu/glm-5.3-marathon';
 const HEADLESS_AGENTS = [
   'claude-code',
   'codex',
@@ -30,7 +30,7 @@ const HEADLESS_AGENTS = [
   'deepseek-harness',
 ];
 
-const testDir = await fs.mkdtemp(path.join(os.tmpdir(), 'subc-headless-'));
+const testDir = await fs.mkdtemp(path.join(os.tmpdir(), 'pisetu-headless-'));
 const binDir = path.join(testDir, 'bin');
 const argsFile = path.join(testDir, 'argv');
 const stdinFile = path.join(testDir, 'stdin');
@@ -107,11 +107,11 @@ globalThis.fetch = async (url) => {
         PATH: `${binDir}:${process.env.PATH}`,
         HOME: home,
         TMPDIR: testDir,
-        SUBC_CONFIG_DIR: path.join(home, 'subc'),
-        SUBCONSCIOUS_API_KEY: 'sk-test',
-        SUBCONSCIOUS_BASE_URL: 'http://127.0.0.1:9',
-        SUBCONSCIOUS_MODEL: MODEL,
-        SUBC_DISABLE_UPDATE_CHECK: '',
+        PISETU_CONFIG_DIR: path.join(home, 'pisetu'),
+        PISETU_API_KEY: 'sk-test',
+        PISETU_BASE_URL: 'http://127.0.0.1:9',
+        PISETU_MODEL: MODEL,
+        PISETU_DISABLE_UPDATE_CHECK: '',
         FETCH_LOG: fetchLog,
         HEADLESS_ARGV_FILE: argsFile,
         HEADLESS_STDIN_FILE: stdinFile,
@@ -137,7 +137,7 @@ test('every headless agent receives exactly its declared argv and stdin', async 
         ...extra,
       ]);
       assert.equal(result.status, 0, `${id}: ${result.stderr}`);
-      // The stub writes nothing to stdout, so anything here is subc noise.
+      // The stub writes nothing to stdout, so anything here is pisetu noise.
       assert.equal(result.stdout, '', `${id} wrote to stdout`);
       matchArgv(argv, await recordedArgv());
       assert.equal(
@@ -255,13 +255,13 @@ function assertHeadlessLaunch(result) {
   assert.doesNotMatch(result.fetched, /registry\.npmjs\.org/);
 }
 
-test('subc headless keeps stdout clean, skips npm, and leaves args after -- alone', async () => {
+test('pisetu headless keeps stdout clean, skips npm, and leaves args after -- alone', async () => {
   const result = await runSubc([
     'codex',
     'headless',
     'do it',
     '--model',
-    'subconscious/deepseek-v4.1-flash-marathon',
+    'pisetu/deepseek-v4.1-flash-marathon',
     '--',
     '--model',
     'agent-side-model',
@@ -269,7 +269,7 @@ test('subc headless keeps stdout clean, skips npm, and leaves args after -- alon
   assertHeadlessLaunch(result);
   const argv = await recordedArgv();
   assert.ok(
-    argv.includes('model=subconscious/deepseek-v4.1-flash-marathon'),
+    argv.includes('model=pisetu/deepseek-v4.1-flash-marathon'),
     argv.join(' '),
   );
   assert.deepEqual(argv.slice(-6), [
@@ -283,18 +283,18 @@ test('subc headless keeps stdout clean, skips npm, and leaves args after -- alon
   assert.equal(await fs.readFile(stdinFile, 'utf8'), '');
 });
 
-test('subc flags before headless still get headless behaviour', async () => {
+test('pisetu flags before headless still get headless behaviour', async () => {
   const result = await runSubc([
     'codex',
     '--model',
-    'subconscious/deepseek-v4.1-flash-marathon',
+    'pisetu/deepseek-v4.1-flash-marathon',
     'headless',
     'do it',
   ]);
   assertHeadlessLaunch(result);
   const argv = await recordedArgv();
   assert.ok(
-    argv.includes('model=subconscious/deepseek-v4.1-flash-marathon'),
+    argv.includes('model=pisetu/deepseek-v4.1-flash-marathon'),
     argv.join(' '),
   );
   assert.deepEqual(argv.slice(-4), [
@@ -305,7 +305,7 @@ test('subc flags before headless still get headless behaviour', async () => {
   ]);
 });
 
-test('a prompt that looks like a subc flag reaches the agent unchanged', async () => {
+test('a prompt that looks like a pisetu flag reaches the agent unchanged', async () => {
   for (const prompt of ['--model', '-p', '--profile=x', '--model=y']) {
     const result = await runSubc(['codex', 'headless', prompt]);
     assertHeadlessLaunch(result);
@@ -354,13 +354,13 @@ test('a prompt of exactly -- reaches the agent', async () => {
     'headless',
     '--',
     '--model',
-    'subconscious/deepseek-v4.1-flash-marathon',
+    'pisetu/deepseek-v4.1-flash-marathon',
   ]);
   assertHeadlessLaunch(result);
   const argv = await recordedArgv();
-  // The prompt "--" is not a separator, so the --model after it is subc's.
+  // The prompt "--" is not a separator, so the --model after it is pisetu's.
   assert.ok(
-    argv.includes('model=subconscious/deepseek-v4.1-flash-marathon'),
+    argv.includes('model=pisetu/deepseek-v4.1-flash-marathon'),
     argv.join(' '),
   );
   assert.deepEqual(argv.slice(-4), [
@@ -374,15 +374,10 @@ test('a prompt of exactly -- reaches the agent', async () => {
 test('the word headless later in a normal launch changes nothing', async () => {
   const { extractModel } = await import('../bin/agents.js');
   const parsed = extractModel(
-    [
-      '--resume',
-      'headless',
-      '--model',
-      'subconscious/deepseek-v4.1-flash-marathon',
-    ],
+    ['--resume', 'headless', '--model', 'pisetu/deepseek-v4.1-flash-marathon'],
     { values: {} },
   );
-  assert.equal(parsed.model, 'subconscious/deepseek-v4.1-flash-marathon');
+  assert.equal(parsed.model, 'pisetu/deepseek-v4.1-flash-marathon');
   assert.deepEqual(parsed.rest, ['--resume', 'headless']);
   const { isHeadlessRequest } = await import('../bin/agents.js');
   assert.equal(
@@ -399,7 +394,7 @@ test('the word headless later in a normal launch changes nothing', async () => {
   assert.match(result.stderr, /Profile 'missing-profile' does not exist/);
 });
 
-test('subc and the runbook agree on whether a run is headless', async () => {
+test('pisetu and the runbook agree on whether a run is headless', async () => {
   const { extractModel } = await import('../bin/agents.js');
   const { headlessPromptIndex } = await import('../bin/headless-args.js');
   const forms = [
@@ -428,14 +423,14 @@ test('subc and the runbook agree on whether a run is headless', async () => {
 });
 
 for (const agentName of ['codex', 'dsh']) {
-  test(`stopping subc stops the ${agentName} agent it launched`, async () => {
+  test(`stopping pisetu stops the ${agentName} agent it launched`, async () => {
     const { spawn } = await import('node:child_process');
     const sleeperDir = await fs.mkdtemp(path.join(testDir, 'sleeper-'));
     const tmp = await fs.mkdtemp(path.join(testDir, 'tmp-'));
     const pidFile = path.join(sleeperDir, 'pid');
     await fs.writeFile(
       path.join(sleeperDir, agentName),
-      // subc checks the version before launching; only the launch sleeps.
+      // pisetu checks the version before launching; only the launch sleeps.
       `#!/usr/bin/env bash\n[ "$1" = --version ] && { echo "codex-cli 0.200.0"; exit 0; }\necho $$ >"${pidFile}"\nexec sleep 60\n`,
       { mode: 0o755 },
     );
@@ -450,10 +445,10 @@ for (const agentName of ['codex', 'dsh']) {
           PATH: `${sleeperDir}:${process.env.PATH}`,
           TMPDIR: tmp,
           HOME: home,
-          SUBC_CONFIG_DIR: path.join(home, 'subc'),
-          SUBCONSCIOUS_API_KEY: 'sk-test',
-          SUBCONSCIOUS_BASE_URL: 'http://127.0.0.1:9',
-          SUBCONSCIOUS_MODEL: MODEL,
+          PISETU_CONFIG_DIR: path.join(home, 'pisetu'),
+          PISETU_API_KEY: 'sk-test',
+          PISETU_BASE_URL: 'http://127.0.0.1:9',
+          PISETU_MODEL: MODEL,
         },
       },
     );
@@ -479,11 +474,11 @@ for (const agentName of ['codex', 'dsh']) {
       }
     }
     if (alive) process.kill(agentPid, 'SIGKILL');
-    assert.equal(alive, false, 'agent kept running after subc was stopped');
+    assert.equal(alive, false, 'agent kept running after pisetu was stopped');
     let leftovers = [];
     for (let i = 0; i < 40; i++) {
       leftovers = (await fs.readdir(tmp)).filter((name) =>
-        name.startsWith('subc-dsh.'),
+        name.startsWith('pisetu-dsh.'),
       );
       if (leftovers.length === 0) break;
       await new Promise((r) => setTimeout(r, 100));
@@ -492,7 +487,7 @@ for (const agentName of ['codex', 'dsh']) {
   });
 }
 
-test('an agent killed by a signal subc cannot re-raise is not reported as success', async () => {
+test('an agent killed by a signal pisetu cannot re-raise is not reported as success', async () => {
   const pipeDir = await fs.mkdtemp(path.join(testDir, 'pipe-'));
   await fs.writeFile(
     path.join(pipeDir, 'codex'),
@@ -509,19 +504,19 @@ test('an agent killed by a signal subc cannot re-raise is not reported as succes
         ...process.env,
         PATH: `${pipeDir}:${process.env.PATH}`,
         HOME: home,
-        SUBC_CONFIG_DIR: path.join(home, 'subc'),
-        SUBCONSCIOUS_API_KEY: 'sk-test',
-        SUBCONSCIOUS_BASE_URL: 'http://127.0.0.1:9',
-        SUBCONSCIOUS_MODEL: MODEL,
+        PISETU_CONFIG_DIR: path.join(home, 'pisetu'),
+        PISETU_API_KEY: 'sk-test',
+        PISETU_BASE_URL: 'http://127.0.0.1:9',
+        PISETU_MODEL: MODEL,
       },
     },
   );
   assert.equal(result.status, 128 + os.constants.signals.SIGPIPE);
 });
 
-test('profile flags do not change whether subc sees a headless run', async () => {
+test('profile flags do not change whether pisetu sees a headless run', async () => {
   // Without -p this is "--model headless": a normal launch with model
-  // "headless". Both subc and the runbook must agree on that.
+  // "headless". Both pisetu and the runbook must agree on that.
   const result = await runSubc([
     'codex',
     '--model',
@@ -535,7 +530,7 @@ test('profile flags do not change whether subc sees a headless run', async () =>
   assert.equal(runbookHeadless, false, argv.join(' '));
   assert.match(result.stdout, /Launching/);
   assert.match(result.fetched, /registry\.npmjs\.org/);
-  // Not headless, so a later --profile= is subc's profile flag.
+  // Not headless, so a later --profile= is pisetu's profile flag.
   const profiled = await runSubc([
     'codex',
     '--model',
@@ -569,10 +564,10 @@ test('the dsh overlay is removed when the whole process group is stopped', async
         PATH: `${groupDir}:${process.env.PATH}`,
         TMPDIR: tmp,
         HOME: home,
-        SUBC_CONFIG_DIR: path.join(home, 'subc'),
-        SUBCONSCIOUS_API_KEY: 'sk-test',
-        SUBCONSCIOUS_BASE_URL: 'http://127.0.0.1:9',
-        SUBCONSCIOUS_MODEL: MODEL,
+        PISETU_CONFIG_DIR: path.join(home, 'pisetu'),
+        PISETU_API_KEY: 'sk-test',
+        PISETU_BASE_URL: 'http://127.0.0.1:9',
+        PISETU_MODEL: MODEL,
       },
     },
   );
@@ -588,7 +583,7 @@ test('the dsh overlay is removed when the whole process group is stopped', async
   let leftovers = [];
   for (let i = 0; i < 40; i++) {
     leftovers = (await fs.readdir(tmp)).filter((name) =>
-      name.startsWith('subc-dsh.'),
+      name.startsWith('pisetu-dsh.'),
     );
     if (leftovers.length === 0) break;
     await new Promise((r) => setTimeout(r, 100));
@@ -599,14 +594,14 @@ test('the dsh overlay is removed when the whole process group is stopped', async
 test('headless sends every harness to the given endpoint, key, and model', async () => {
   const envFile = path.join(testDir, 'agent-env');
   const endpoint = 'http://127.0.0.1:9/custom-gateway';
-  const model = 'subconscious/deepseek-v4.1-flash-marathon';
+  const model = 'pisetu/deepseek-v4.1-flash-marathon';
   for (const agent of ['claude', 'codex', 'opencode']) {
     await fs.rm(envFile, { force: true });
     const result = await runSubc([agent, 'headless', 'go', '--model', model], {
-      SUBCONSCIOUS_BASE_URL: endpoint,
-      SUBCONSCIOUS_API_KEY: 'sk-own-key',
-      SUBC_API_KEY: 'sk-own-key',
-      SUBCONSCIOUS_MODEL: '',
+      PISETU_BASE_URL: endpoint,
+      PISETU_API_KEY: 'sk-own-key',
+      PI_SETU_API_KEY: 'sk-own-key',
+      PISETU_MODEL: '',
       CLAUDE_GATEWAY_URL: 'http://127.0.0.1:9/somewhere-else',
       HEADLESS_ENV_FILE: envFile,
     });
@@ -623,12 +618,12 @@ test('headless sends every harness to the given endpoint, key, and model', async
     );
     assert.equal(env.GATEWAY_URL, endpoint, agent);
     if (agent === 'codex') {
-      // Codex gets the key only as SUBCONSCIOUS_API_KEY; API_KEY and
-      // SUBC_API_KEY would do nothing but sit in its shell snapshots
+      // Codex gets the key only as PISETU_API_KEY; API_KEY and
+      // PI_SETU_API_KEY would do nothing but sit in its shell snapshots
       // (openai/codex#30971).
-      assert.equal(env.SUBCONSCIOUS_API_KEY, 'sk-own-key', agent);
+      assert.equal(env.PISETU_API_KEY, 'sk-own-key', agent);
       assert.equal(env.API_KEY, undefined, agent);
-      assert.equal(env.SUBC_API_KEY, undefined, agent);
+      assert.equal(env.PI_SETU_API_KEY, undefined, agent);
     } else {
       assert.equal(env.API_KEY, 'sk-own-key', agent);
     }

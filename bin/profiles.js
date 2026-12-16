@@ -2,8 +2,8 @@
  * Named .env profiles stored independently of the installed package.
  *
  * Profiles use a small .env format so users can inspect or edit them directly:
- *   ~/.subconscious/profiles/default.env
- *   ~/.subconscious/profiles/<name>.env
+ *   ~/.pisetu/profiles/default.env
+ *   ~/.pisetu/profiles/<name>.env
  */
 
 import { execFileSync, spawn } from 'node:child_process';
@@ -36,19 +36,19 @@ import { runWindows, windowsEditor } from './windows/process.js';
 
 export const DEFAULT_PROFILE = 'default';
 const PREVIOUS_DEFAULT_GATEWAYS = new Set([
-  'https://api.subconscious.dev',
-  'https://api.subconscious.dev/',
+  'https://api.inference.paytm.com',
+  'https://api.inference.paytm.com/',
 ]);
-const CONFIG_OVERRIDE = process.env.SUBC_CONFIG_DIR?.trim();
-const CONFIG_DIR = CONFIG_OVERRIDE || path.join(os.homedir(), '.subconscious');
+const CONFIG_OVERRIDE = process.env.PISETU_CONFIG_DIR?.trim();
+const CONFIG_DIR = CONFIG_OVERRIDE || path.join(os.homedir(), '.pisetu');
 export const PROFILES_DIR = path.join(CONFIG_DIR, 'profiles');
-/** Absolute path of the subc config dir (~/.subconscious or $SUBC_CONFIG_DIR). */
+/** Absolute path of the pisetu config dir (~/.pisetu or $PISETU_CONFIG_DIR). */
 export function configDir() {
   return CONFIG_DIR;
 }
 const LEGACY_PROFILES_DIR = CONFIG_OVERRIDE
   ? null
-  : path.join(os.homedir(), '.subcon', 'profiles');
+  : path.join(os.homedir(), '.pisetu-legacy', 'profiles');
 
 export function validateProfileName(name) {
   if (!/^[A-Za-z0-9][A-Za-z0-9_-]*$/.test(name)) {
@@ -400,24 +400,24 @@ async function editProfile(profileName, requestedEditor) {
 export function printConfigHelp() {
   console.log(`
 Usage:
-  subc config
-  subc config help
-  subc -p NAME config
-  subc config edit [${process.platform === 'win32' ? 'notepad|code|code-insiders|vim|nano' : 'vim|nano'}]
-  subc -p NAME config edit [${process.platform === 'win32' ? 'notepad|code|code-insiders|vim|nano' : 'vim|nano'}]
-  subc config [show|path|list|create|delete]
+  pisetu config
+  pisetu config help
+  pisetu -p NAME config
+  pisetu config edit [${process.platform === 'win32' ? 'notepad|code|code-insiders|vim|nano' : 'vim|nano'}]
+  pisetu -p NAME config edit [${process.platform === 'win32' ? 'notepad|code|code-insiders|vim|nano' : 'vim|nano'}]
+  pisetu config [show|path|list|create|delete]
               [--gateway-url URL] [--platform-url URL] [--api-key KEY]
               [--model MODEL|UNSET]
               [--subagent-model MODEL|UNSET]
 
-  subc config                      List every profile and its file path
-  subc -p NAME config              Print that profile's path and env file
-  subc config edit                 Open the selected profile in ${process.platform === 'win32' ? 'VISUAL, EDITOR, or Notepad' : '$VISUAL, $EDITOR, vim, or nano'}
-  subc config edit vim             Open the selected profile in vim
-  subc config edit nano            Open the selected profile in nano
-  subc config path                 Print the selected profile path
-  subc -p NAME config create       Create a new profile with default settings
-  subc -p NAME config delete       Delete a non-default profile
+  pisetu config                      List every profile and its file path
+  pisetu -p NAME config              Print that profile's path and env file
+  pisetu config edit                 Open the selected profile in ${process.platform === 'win32' ? 'VISUAL, EDITOR, or Notepad' : '$VISUAL, $EDITOR, vim, or nano'}
+  pisetu config edit vim             Open the selected profile in vim
+  pisetu config edit nano            Open the selected profile in nano
+  pisetu config path                 Print the selected profile path
+  pisetu -p NAME config create       Create a new profile with default settings
+  pisetu -p NAME config delete       Delete a non-default profile
 
   --model UNSET                    Clear MODEL so launches use the first live catalog model
   --subagent-model UNSET           Clear the Claude subagent override so it follows MODEL
@@ -427,7 +427,7 @@ Usage:
 async function printProfileList(activeName) {
   const profiles = await listProfiles();
   if (!profiles.length) {
-    console.log(`\n  ${c.dim}No profiles yet. Run subc login.${c.reset}\n`);
+    console.log(`\n  ${c.dim}No profiles yet. Run pisetu login.${c.reset}\n`);
     return;
   }
   console.log(`\n  ${c.bold}Profiles${c.reset}`);
@@ -540,7 +540,7 @@ export async function configCommand(
   if (action === 'delete') {
     if (profileName === DEFAULT_PROFILE) {
       throw new Error(
-        'Refusing to delete the default profile; use subc logout to clear its key',
+        'Refusing to delete the default profile; use pisetu logout to clear its key',
       );
     }
     const profile = await loadProfile(profileName);
@@ -648,7 +648,7 @@ export function validateOriginUrl(rawUrl, label = 'URL') {
 
 export async function updateUrlCommand(argv = [], options = {}) {
   if (argv.length !== 1 || !argv[0]?.trim()) {
-    throw new Error('Usage: subc update-url <gateway-url>');
+    throw new Error('Usage: pisetu update-url <gateway-url>');
   }
 
   const gatewayUrl = validateOriginUrl(argv[0], 'Gateway URL');
@@ -661,9 +661,9 @@ export async function updateUrlCommand(argv = [], options = {}) {
     `  ${c.dim}Updated profile automatically: ${profile.path}${c.reset}`,
   );
   console.log(`  ${c.dim}URL:     ${gatewayUrl}${c.reset}`);
-  if (process.env.SUBCONSCIOUS_BASE_URL?.trim()) {
+  if (process.env.PISETU_BASE_URL?.trim()) {
     console.log(
-      `\n  ${c.yellow}SUBCONSCIOUS_BASE_URL is set and will override this saved URL.${c.reset}`,
+      `\n  ${c.yellow}PISETU_BASE_URL is set and will override this saved URL.${c.reset}`,
     );
   }
   const claudeOverride =
@@ -679,7 +679,7 @@ export async function updateUrlCommand(argv = [], options = {}) {
 
 export async function updatePlatformUrlCommand(argv = [], options = {}) {
   if (argv.length !== 1 || !argv[0]?.trim()) {
-    throw new Error('Usage: subc update-platform-url <platform-url>');
+    throw new Error('Usage: pisetu update-platform-url <platform-url>');
   }
 
   const platformUrl = validateOriginUrl(argv[0], 'Platform URL');
@@ -694,9 +694,9 @@ export async function updatePlatformUrlCommand(argv = [], options = {}) {
     `  ${c.dim}Updated profile automatically: ${profile.path}${c.reset}`,
   );
   console.log(`  ${c.dim}URL:     ${platformUrl}${c.reset}`);
-  if (process.env.SUBCONSCIOUS_URL?.trim()) {
+  if (process.env.PISETU_URL?.trim()) {
     console.log(
-      `\n  ${c.yellow}SUBCONSCIOUS_URL is set and will override this saved URL.${c.reset}`,
+      `\n  ${c.yellow}PISETU_URL is set and will override this saved URL.${c.reset}`,
     );
   }
   console.log();

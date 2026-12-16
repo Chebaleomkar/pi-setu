@@ -33,7 +33,7 @@ export function nativeTargetName(
   if (!goArch || !['darwin', 'linux', 'win32'].includes(platform)) return null;
   const goOS = platform === 'win32' ? 'windows' : platform;
   const extension = platform === 'win32' ? '.exe' : '';
-  return `subc-tui-${goOS}-${goArch}${extension}`;
+  return `pisetu-tui-${goOS}-${goArch}${extension}`;
 }
 
 export function isTuiResult(result) {
@@ -62,7 +62,7 @@ async function pathExists(file) {
 
 export async function tuiSourceIsNewerThan(
   binary,
-  sourceFile = path.join(TUI_SOURCE_DIR, 'cmd/subc-tui/main.go'),
+  sourceFile = path.join(TUI_SOURCE_DIR, 'cmd/pisetu-tui/main.go'),
 ) {
   try {
     const [binaryStat, sourceStat] = await Promise.all([
@@ -78,13 +78,13 @@ export async function tuiSourceIsNewerThan(
 function sourceTuiCommand() {
   return {
     command: 'go',
-    args: ['run', './cmd/subc-tui'],
+    args: ['run', './cmd/pisetu-tui'],
     cwd: TUI_SOURCE_DIR,
   };
 }
 
 export async function resolveTuiExecutable(options = {}) {
-  const override = options.binary || process.env.SUBC_TUI_BIN?.trim();
+  const override = options.binary || process.env.PISETU_TUI_BIN?.trim();
   if (override) {
     return {
       command: override,
@@ -114,9 +114,7 @@ export async function resolveTuiExecutable(options = {}) {
 }
 
 function selectedModelFor(profile) {
-  return resolvedModelSetting(
-    process.env.SUBCONSCIOUS_MODEL || profile.values.MODEL,
-  );
+  return resolvedModelSetting(process.env.PISETU_MODEL || profile.values.MODEL);
 }
 
 function subagentModelFor(profile) {
@@ -125,7 +123,7 @@ function subagentModelFor(profile) {
 
 function gatewayFor(profile) {
   return (
-    process.env.SUBCONSCIOUS_BASE_URL?.trim() ||
+    process.env.PISETU_BASE_URL?.trim() ||
     profile.values.GATEWAY_URL?.trim() ||
     RUNBOOK_DEFAULTS.GATEWAY_URL
   ).replace(/\/+$/, '');
@@ -251,12 +249,12 @@ export async function createLocalTuiState(
     savedGatewayUrl:
       activeProfile.values.GATEWAY_URL?.trim().replace(/\/+$/, '') ||
       RUNBOOK_DEFAULTS.GATEWAY_URL,
-    gatewayOverridden: Boolean(process.env.SUBCONSCIOUS_BASE_URL?.trim()),
+    gatewayOverridden: Boolean(process.env.PISETU_BASE_URL?.trim()),
     platformUrl,
     savedPlatformUrl:
       activeProfile.values.PLATFORM_URL?.trim().replace(/\/+$/, '') ||
       DEFAULT_PLATFORM_URL,
-    platformOverridden: Boolean(process.env.SUBCONSCIOUS_URL?.trim()),
+    platformOverridden: Boolean(process.env.PISETU_URL?.trim()),
     modelError: '',
     modelSource: 'packaged',
     modelsLoading: true,
@@ -310,7 +308,7 @@ export async function loadRemoteTuiUpdates(state, options = {}) {
   const readApiKey = options.getApiKey || getApiKey;
   const updateDisabled =
     options.disableUpdateCheck ??
-    process.env.SUBC_DISABLE_UPDATE_CHECK?.trim() === '1';
+    process.env.PISETU_DISABLE_UPDATE_CHECK?.trim() === '1';
 
   const tasks = [
     (async () => {
@@ -414,7 +412,7 @@ function spawnAndWait(command, args, options = {}) {
     options.onSpawn?.();
     child.once('exit', (code, signal) => {
       if (signal) {
-        reject(new Error(`Subconscious TUI exited with signal ${signal}`));
+        reject(new Error(`Pi Setu TUI exited with signal ${signal}`));
         return;
       }
       resolve(code ?? 1);
@@ -442,7 +440,7 @@ async function runTuiOnce(options) {
   const providedState = options.state;
   const state =
     providedState || (await createLocalTuiState(options.profileName, options));
-  const tempDir = await fs.mkdtemp(path.join(os.tmpdir(), 'subc-tui-'));
+  const tempDir = await fs.mkdtemp(path.join(os.tmpdir(), 'pisetu-tui-'));
   const statePath = path.join(tempDir, 'state.json');
   const resultPath = path.join(tempDir, 'result.json');
   const updatesPath = path.join(tempDir, 'updates.json');
@@ -497,8 +495,7 @@ async function runTuiOnce(options) {
     );
     controller.abort();
     await remote.catch(() => {});
-    if (code !== 0)
-      throw new Error(`Subconscious TUI exited with status ${code}`);
+    if (code !== 0) throw new Error(`Pi Setu TUI exited with status ${code}`);
 
     try {
       const result = JSON.parse(await fs.readFile(resultPath, 'utf-8'));

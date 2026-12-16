@@ -13,7 +13,7 @@ import {
 } from '../bin/runbook/image-window/window.js';
 import { runSync, setupCommand } from './helpers/agent-command.js';
 
-const MODEL = 'subconscious/deepseek-v4.1-flash-marathon';
+const MODEL = 'pisetu/deepseek-v4.1-flash-marathon';
 const LABEL = { type: 'text', text: IMAGE_LABEL };
 const ATTACHED = { type: 'text', text: 'Attached image(s) from tool result:' };
 
@@ -383,12 +383,12 @@ test('big screenshots are trimmed by bytes before the count', () => {
   assert.equal(kept[0], image(7, 1_000).image_url.url);
 });
 
-const testDir = await fs.mkdtemp(path.join(os.tmpdir(), 'subc-pi-window-'));
+const testDir = await fs.mkdtemp(path.join(os.tmpdir(), 'pisetu-pi-window-'));
 after(async () => {
   await fs.rm(testDir, { recursive: true, force: true });
 });
 
-test('subc installs the image window extension with Pi', async () => {
+test('pisetu installs the image window extension with Pi', async () => {
   const piDir = path.join(testDir, 'pi-agent');
   const env = { ...process.env, PI_CODING_AGENT_DIR: piDir };
   const installed = runSync(
@@ -405,7 +405,7 @@ test('subc installs the image window extension with Pi', async () => {
     ),
   );
   assert.equal(installed.status, 0, installed.stderr);
-  const dir = path.join(piDir, 'extensions', 'subconscious-image-window');
+  const dir = path.join(piDir, 'extensions', 'pisetu-image-window');
   for (const file of ['index.ts', 'window.js'])
     await fs.access(path.join(dir, file));
 

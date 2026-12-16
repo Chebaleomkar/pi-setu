@@ -18,7 +18,7 @@ export function runbookScriptPath(agent, relativeScript) {
 
 function forwardStops(child) {
   // The runbook execs the agent, so it is our direct child: a runner that
-  // stops subc must stop the agent too. A terminal already delivers SIGINT
+  // stops pisetu must stop the agent too. A terminal already delivers SIGINT
   // to the whole process group, so it is not forwarded.
   const forwarded = ['SIGTERM', 'SIGHUP'];
   const forward = (signal) => {
@@ -82,7 +82,7 @@ const BASH_MISSING = () =>
 
 /**
  * What a runbook script reads beyond the launch env. With `strict: false`
- * an invalid model leaves SUBC_MODEL_IDS unset instead of failing, so a
+ * an invalid model leaves PISETU_MODEL_IDS unset instead of failing, so a
  * script that needs it sees an empty list.
  */
 export function scriptEnv(env, { strict = true } = {}) {
@@ -94,8 +94,10 @@ export function scriptEnv(env, { strict = true } = {}) {
   }
   return {
     ...env,
-    ...(ids === undefined ? {} : { SUBC_MODEL_IDS: ids }),
-    SUBC_VISION_MODELS: visionModelListFromMetadata(env.SUBC_MODEL_METADATA),
+    ...(ids === undefined ? {} : { PISETU_MODEL_IDS: ids }),
+    PISETU_VISION_MODELS: visionModelListFromMetadata(
+      env.PISETU_MODEL_METADATA,
+    ),
   };
 }
 
@@ -118,7 +120,7 @@ export function planCommand(agent, plan, binDir) {
   const { script } = agent.runbook;
   if (script) {
     const command = scriptCommand(agent, script, plan.argv, plan.env);
-    command.env.SUBC_TEMPLATE_WORDS = String(plan.templateWords);
+    command.env.PISETU_TEMPLATE_WORDS = String(plan.templateWords);
     return { ...command, ...io };
   }
   const [bin, ...args] = plan.argv;

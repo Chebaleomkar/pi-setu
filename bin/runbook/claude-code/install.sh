@@ -1,32 +1,32 @@
 #!/usr/bin/env bash
-# ── Subconscious API Gateway — Claude Code leftovers ──────────────────────────
-# Claude Code is launch-only: `subc claude` passes everything as env and flags
+# ── Pi Setu API Gateway — Claude Code leftovers ──────────────────────────
+# Claude Code is launch-only: `pisetu claude` passes everything as env and flags
 # and writes nothing persistent. One leftover remains from older releases:
-# the ~/.claude/subconscious-gateway.env file from the first persistent setup.
+# the ~/.claude/pisetu-gateway.env file from the first persistent setup.
 # This script reports and removes it.
 #
-#   subc claude status
-#   subc claude uninstall
+#   pisetu claude status
+#   pisetu claude uninstall
 #
 # Claude Code sends native x-claude-code-session-id headers, so the gateway
-# correlates requests without help from subc.
+# correlates requests without help from pisetu.
 # ─────────────────────────────────────────────────────────────────────────────
 
 set -euo pipefail
 
 CLAUDE_DIR="${HOME}/.claude"
-ENV_FILE="${CLAUDE_DIR}/subconscious-gateway.env"
+ENV_FILE="${CLAUDE_DIR}/pisetu-gateway.env"
 COMMAND="status"
 
 usage() {
   cat <<'EOF'
 Usage:
-  subc claude status
-  subc claude uninstall
-  subc claude help
+  pisetu claude status
+  pisetu claude uninstall
+  pisetu claude help
 
-Claude Code is launch-only: subc claude. Uninstall removes leftover
-~/.claude/subconscious-gateway.env from older persistent setup.
+Claude Code is launch-only: pisetu claude. Uninstall removes leftover
+~/.claude/pisetu-gateway.env from older persistent setup.
 EOF
 }
 
@@ -69,7 +69,7 @@ status() {
     echo "max context tokens: ${CLAUDE_CODE_MAX_CONTEXT_TOKENS:-unset}"
   else
     echo "env file: missing"
-    echo "Launch Claude with: subc claude"
+    echo "Launch Claude with: pisetu claude"
   fi
 }
 

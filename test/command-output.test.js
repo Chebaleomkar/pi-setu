@@ -50,7 +50,7 @@ test('runCommand stops the child when the caller aborts', async () => {
 });
 
 test('runCommand reports a missing command without throwing', async () => {
-  const result = await runCommand('subc-no-such-command-for-test', []);
+  const result = await runCommand('pisetu-no-such-command-for-test', []);
   assert.equal(result.status, null);
   assert.ok(result.error);
 });

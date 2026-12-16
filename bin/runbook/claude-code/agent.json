@@ -3,7 +3,7 @@
   "command": "claude",
   "aliases": ["claude-code", "claudecode"],
   "name": "Claude Code",
-  "description": "Run Claude Code on your hosted Subconscious model with gateway env and context limits.",
+  "description": "Run Claude Code on your hosted Pi Setu model with gateway env and context limits.",
   "protocol": "anthropic",
   "homepage": "https://docs.anthropic.com/en/docs/claude-code",
   "install": {
@@ -19,7 +19,7 @@
     "channel": "latest (unpinned)",
     "minimum_version": "2.1.242",
     "verified": true,
-    "note": "subc warns, and does not block, below minimum_version."
+    "note": "pisetu warns, and does not block, below minimum_version."
   },
   "runbook": {
     "mode": "launch",
@@ -27,14 +27,14 @@
     "setup_actions": ["status", "uninstall"]
   },
   "help": {
-    "usage": "subc [-p NAME] claude [help|status|uninstall] [Claude arguments...]",
-    "behavior": "Launches Claude Code with the active Subconscious profile and model picker, using your own Claude config (~/.claude, or your CLAUDE_CONFIG_DIR) unchanged - plans, sessions, memory, skills and settings stay where plain claude keeps them. Subconscious routing, credentials and model pinning ride the launch env and --settings, which persist nothing. A /model pick inside a subc session changes your Claude default, as it does in plain claude. Persistent files are leftover-only: subc claude uninstall.",
+    "usage": "pisetu [-p NAME] claude [help|status|uninstall] [Claude arguments...]",
+    "behavior": "Launches Claude Code with the active Pi Setu profile and model picker, using your own Claude config (~/.claude, or your CLAUDE_CONFIG_DIR) unchanged - plans, sessions, memory, skills and settings stay where plain claude keeps them. Pi Setu routing, credentials and model pinning ride the launch env and --settings, which persist nothing. A /model pick inside a pisetu session changes your Claude default, as it does in plain claude. Persistent files are leftover-only: pisetu claude uninstall.",
     "options": [
       ["help", "Show this help"],
-      ["status", "Inspect leftovers: ~/.claude/subconscious-gateway.env"],
+      ["status", "Inspect leftovers: ~/.claude/pisetu-gateway.env"],
       [
         "uninstall",
-        "Remove leftover ~/.claude/subconscious-gateway.env from older persistent setup"
+        "Remove leftover ~/.claude/pisetu-gateway.env from older persistent setup"
       ],
       ["--model MODEL", "Override the profile model for this launch"]
     ],
@@ -43,11 +43,11 @@
   "sessions": { "key": "claude", "portable": true },
   "prerequisites": [],
   "launch": {
-    "argv": ["claude", "--settings", "${SUBC_CLAUDE_SETTINGS}", "{args}"],
+    "argv": ["claude", "--settings", "${PISETU_CLAUDE_SETTINGS}", "{args}"],
     "headless_argv": [
       "claude",
       "--settings",
-      "${SUBC_CLAUDE_SETTINGS}",
+      "${PISETU_CLAUDE_SETTINGS}",
       "{args}",
       "-p"
     ],
@@ -203,32 +203,32 @@
     },
     {
       "kind": "file",
-      "path": "~/.claude/subconscious-gateway.env",
+      "path": "~/.claude/pisetu-gateway.env",
       "lifetime": "legacy",
-      "description": "Written only by older persistent setup. subc claude uninstall removes it; launch never writes it."
+      "description": "Written only by older persistent setup. pisetu claude uninstall removes it; launch never writes it."
     }
   ],
   "capabilities": {
     "compaction": {
       "default": "on",
       "on": {
-        "set_by_subc": true,
+        "set_by_pisetu": true,
         "kind": "env",
         "name": "CLAUDE_CODE_AUTO_COMPACT_WINDOW",
         "value": "${CLAUDE_CODE_AUTO_COMPACT_WINDOW}",
         "verified": true,
-        "note": "Auto-compaction stays on; subc only moves the window."
+        "note": "Auto-compaction stays on; pisetu only moves the window."
       },
       "off": {
-        "set_by_subc": false,
+        "set_by_pisetu": false,
         "kind": "env",
         "name": "DISABLE_AUTO_COMPACT",
         "value": "1",
         "verified": false,
-        "note": "Upstream Claude Code variable. subc never sets it, and this repo does not confirm its behaviour."
+        "note": "Upstream Claude Code variable. pisetu never sets it, and this repo does not confirm its behaviour."
       },
       "threshold": {
-        "set_by_subc": true,
+        "set_by_pisetu": true,
         "kind": "env",
         "name": "CLAUDE_CODE_AUTO_COMPACT_WINDOW",
         "value": "${CLAUDE_CODE_AUTO_COMPACT_WINDOW}",
@@ -241,19 +241,19 @@
       }
     },
     "mcp": {
-      "configured_by_subc": false,
+      "configured_by_pisetu": false,
       "transports": null,
       "verified": false,
-      "note": "subc adds no MCP servers. It disables claude.ai connectors with ENABLE_CLAUDEAI_MCP_SERVERS=false. User MCP config is left alone."
+      "note": "pisetu adds no MCP servers. It disables claude.ai connectors with ENABLE_CLAUDEAI_MCP_SERVERS=false. User MCP config is left alone."
     },
     "headers": [
       {
         "name": "x-claude-code-session-id",
         "value": "session ID",
         "on": "model requests",
-        "set_by_subc": false,
+        "set_by_pisetu": false,
         "verified": false,
-        "note": "Sent by Claude Code itself, per a comment in install.sh. Not set by subc."
+        "note": "Sent by Claude Code itself, per a comment in install.sh. Not set by pisetu."
       }
     ],
     "hooks": []

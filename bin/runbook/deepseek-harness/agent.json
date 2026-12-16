@@ -3,7 +3,7 @@
   "command": "dsh",
   "aliases": ["deepseek-harness", "deepseek"],
   "name": "DeepSeek Harness",
-  "description": "Launch DeepSeek Harness with an ephemeral Subconscious provider populated from the live model catalog.",
+  "description": "Launch DeepSeek Harness with an ephemeral Pi Setu provider populated from the live model catalog.",
   "protocol": "openai",
   "homepage": "https://www.deepseek.com/harness/en/",
   "install": {
@@ -25,8 +25,8 @@
     "script": "run.sh"
   },
   "help": {
-    "usage": "subc [-p NAME] dsh [web|headless] [--model MODEL] [Harness arguments...]",
-    "behavior": "Launches DeepSeek Harness with a temporary Subconscious provider containing every live gateway model. Web mode is the default.",
+    "usage": "pisetu [-p NAME] dsh [web|headless] [--model MODEL] [Harness arguments...]",
+    "behavior": "Launches DeepSeek Harness with a temporary Pi Setu provider containing every live gateway model. Web mode is the default.",
     "options": [
       ["help", "Show this help"],
       ["web", "Launch the DeepSeek Harness Web UI (default)"],
@@ -77,12 +77,12 @@
   ],
   "env": [
     {
-      "name": "SUBCONSCIOUS_API_KEY",
+      "name": "PISETU_API_KEY",
       "value": "{apiKey}",
       "description": "Credential, read through apiKeyEnv in the overlay."
     },
     {
-      "name": "SUBCONSCIOUS_DSH_BASE_URL",
+      "name": "PISETU_DSH_BASE_URL",
       "value": "{baseUrlV1}",
       "description": "OpenAI-compatible base URL, read by the overlay."
     }
@@ -90,26 +90,26 @@
   "config": [
     {
       "kind": "file",
-      "path": "{tmp}/subc-dsh.XXXXXX/subconscious.cordis.yml",
+      "path": "{tmp}/pisetu-dsh.XXXXXX/pisetu.cordis.yml",
       "lifetime": "launch",
       "value": {
-        "llm-pi-ai.providers.subconscious.api": "openai-completions",
-        "llm-pi-ai.providers.subconscious.apiKeyEnv": "SUBCONSCIOUS_API_KEY",
-        "llm-pi-ai.providers.subconscious.headers": {
-          "x-subconscious-client": "deepseek-harness"
+        "llm-pi-ai.providers.pisetu.api": "openai-completions",
+        "llm-pi-ai.providers.pisetu.apiKeyEnv": "PISETU_API_KEY",
+        "llm-pi-ai.providers.pisetu.headers": {
+          "x-pi-setu-client": "deepseek-harness"
         },
-        "llm-pi-ai.providers.subconscious.compat": {
+        "llm-pi-ai.providers.pisetu.compat": {
           "supportsDeveloperRole": false,
           "maxTokensField": "max_tokens"
         },
-        "llm-pi-ai.providers.subconscious.defaultContextWindow": "${DEEPSEEK_HARNESS_CONTEXT_WINDOW}",
-        "llm-pi-ai.providers.subconscious.defaultMaxTokens": "${DEEPSEEK_HARNESS_MAX_TOKENS}",
+        "llm-pi-ai.providers.pisetu.defaultContextWindow": "${DEEPSEEK_HARNESS_CONTEXT_WINDOW}",
+        "llm-pi-ai.providers.pisetu.defaultMaxTokens": "${DEEPSEEK_HARNESS_MAX_TOKENS}",
         "agent-default-model": {
-          "provider": "subconscious",
+          "provider": "pisetu",
           "model": "{model}"
         },
-        "llm-pi-ai.providers.subconscious.models[].contextWindow": "${DEEPSEEK_HARNESS_CONTEXT_WINDOW}",
-        "llm-pi-ai.providers.subconscious.models[].maxTokens": "${DEEPSEEK_HARNESS_MAX_TOKENS}"
+        "llm-pi-ai.providers.pisetu.models[].contextWindow": "${DEEPSEEK_HARNESS_CONTEXT_WINDOW}",
+        "llm-pi-ai.providers.pisetu.models[].maxTokens": "${DEEPSEEK_HARNESS_MAX_TOKENS}"
       },
       "description": "Cordis patch the runbook writes and passes with --patch; holds no API key; removed once dsh exits."
     }
@@ -118,44 +118,44 @@
     "compaction": {
       "default": "unknown",
       "on": {
-        "set_by_subc": false,
+        "set_by_pisetu": false,
         "kind": null,
         "name": null,
         "value": null,
         "verified": false,
-        "note": "subc sets contextWindow only; DeepSeek Harness compaction behaviour is not described in this repo."
+        "note": "pisetu sets contextWindow only; DeepSeek Harness compaction behaviour is not described in this repo."
       },
       "off": {
-        "set_by_subc": false,
+        "set_by_pisetu": false,
         "kind": null,
         "name": null,
         "value": null,
         "verified": false,
-        "note": "No off knob is set or documented by subc."
+        "note": "No off knob is set or documented by pisetu."
       },
       "threshold": {
-        "set_by_subc": true,
+        "set_by_pisetu": true,
         "kind": "config-field",
-        "name": "llm-pi-ai.providers.subconscious.models[].contextWindow",
+        "name": "llm-pi-ai.providers.pisetu.models[].contextWindow",
         "value": "${DEEPSEEK_HARNESS_CONTEXT_WINDOW}",
         "verified": false,
-        "note": "subc sets it; whether it drives compaction is not confirmed here.",
+        "note": "pisetu sets it; whether it drives compaction is not confirmed here.",
         "semantics": "window",
-        "config": "{tmp}/subc-dsh.XXXXXX/subconscious.cordis.yml"
+        "config": "{tmp}/pisetu-dsh.XXXXXX/pisetu.cordis.yml"
       }
     },
     "mcp": {
-      "configured_by_subc": false,
+      "configured_by_pisetu": false,
       "transports": null,
       "verified": false,
-      "note": "subc configures no MCP servers."
+      "note": "pisetu configures no MCP servers."
     },
     "headers": [
       {
-        "name": "x-subconscious-client",
+        "name": "x-pi-setu-client",
         "value": "deepseek-harness",
         "on": "model requests",
-        "set_by_subc": true,
+        "set_by_pisetu": true,
         "verified": true
       }
     ],

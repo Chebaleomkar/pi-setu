@@ -17,7 +17,7 @@ export const CLAUDE_PICKER_ENV_DESCRIPTION = [
       },
       {
         name: `ANTHROPIC_DEFAULT_${role}_MODEL_DESCRIPTION`,
-        value: `Subconscious model {catalog[${index}]}`,
+        value: `Pi Setu model {catalog[${index}]}`,
         override: [`ANTHROPIC_DEFAULT_${role}_MODEL_DESCRIPTION`],
         description: `Picker description for the ${alias} alias.`,
       },
@@ -30,7 +30,7 @@ export const CLAUDE_PICKER_ENV_DESCRIPTION = [
       'Fifth picker entry, with _NAME and _DESCRIPTION. Only when the catalog has five or more models.',
   },
   {
-    name: 'SUBC_CLAUDE_SETTINGS',
+    name: 'PISETU_CLAUDE_SETTINGS',
     value: '{claudeSettings}',
     description: 'Picker settings JSON passed to --settings.',
   },
@@ -80,7 +80,7 @@ export function claudePickerSettings(models, fallbackModel) {
       options: unique.map((model) => ({
         model,
         label: model,
-        description: `Subconscious model ${model}`,
+        description: `Pi Setu model ${model}`,
       })),
     },
   };
@@ -106,13 +106,13 @@ export function claudeModelPickerEnv(model, models) {
     env[`ANTHROPIC_DEFAULT_${role}_MODEL`] = model;
     env[`ANTHROPIC_DEFAULT_${role}_MODEL_NAME`] = model;
     env[`ANTHROPIC_DEFAULT_${role}_MODEL_DESCRIPTION`] =
-      `Subconscious model ${model}`;
+      `Pi Setu model ${model}`;
   }
   const customModel = pickerModels[4];
   if (customModel) {
     env.ANTHROPIC_CUSTOM_MODEL_OPTION = customModel;
     env.ANTHROPIC_CUSTOM_MODEL_OPTION_NAME = customModel;
-    env.ANTHROPIC_CUSTOM_MODEL_OPTION_DESCRIPTION = `Subconscious model ${customModel}`;
+    env.ANTHROPIC_CUSTOM_MODEL_OPTION_DESCRIPTION = `Pi Setu model ${customModel}`;
   }
   return Object.fromEntries(
     CLAUDE_MODEL_PICKER_KEYS.map((key) => [key, env[key]]).filter(

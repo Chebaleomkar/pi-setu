@@ -21,7 +21,7 @@ const reportText = `
     "fixed_version": "v1.25.2",
     "trace": [
       {"module":"stdlib","package":"net/url","function":"Parse"},
-      {"module":"github.com/subconscious-systems/subconscious/cli/tui","function":"normalizeBaseURL"}
+      {"module":"github.com/paytm/pi-setu/cli/tui","function":"normalizeBaseURL"}
     ]
   }
 }
@@ -47,14 +47,13 @@ test('the issue body names both trees', () => {
     publishedFindings: calledFindings(reportText),
     mainSha: 'abc123',
     mainFindings: [],
-    runUrl:
-      'https://github.com/subconscious-systems/subconscious/actions/runs/1',
+    runUrl: 'https://github.com/paytm/pi-setu/actions/runs/1',
   });
   assert.match(
     body,
     /Pull requests that fix the published tag or main are welcome/,
   );
-  assert.match(body, /## Published subconscious-cli@6\.0\.0/);
+  assert.match(body, /## Published pi-setu-cli@6\.0\.0/);
   assert.match(body, /GO-2026-4601/);
   assert.match(body, /normalizeBaseURL/);
   assert.match(body, /## main \(abc123\)\n\nnone/);
@@ -135,7 +134,7 @@ test('a clean scan comments and closes the open issue', async () => {
 test('GitHub API errors fail the client', async () => {
   const client = githubClient({
     token: 'token',
-    repo: 'subconscious-systems/subconscious',
+    repo: 'paytm/pi-setu',
     fetchImpl: async () => ({
       ok: false,
       status: 500,
@@ -154,7 +153,7 @@ test('the client matches the open issue title and skips pull requests', async ()
   const calls = [];
   const client = githubClient({
     token: 'token',
-    repo: 'subconscious-systems/subconscious',
+    repo: 'paytm/pi-setu',
     fetchImpl: async (url) => {
       calls.push(url);
       return {
@@ -176,8 +175,5 @@ test('the client matches the open issue title and skips pull requests', async ()
   });
   const issue = await client.findOpenIssue(ISSUE_TITLE);
   assert.deepEqual(issue, { number: 4, title: ISSUE_TITLE });
-  assert.match(
-    calls[0],
-    /\/repos\/subconscious-systems\/subconscious\/issues\?/,
-  );
+  assert.match(calls[0], /\/repos\/paytm\/pi-setu\/issues\?/);
 });

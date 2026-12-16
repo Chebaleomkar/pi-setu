@@ -18,16 +18,16 @@ import {
 
 const owned = (command) => {
   if (typeof command !== 'string') return false;
-  if (/subconscious-hook\.(?:sh|cjs)/.test(command)) return true;
+  if (/pisetu-hook\.(?:sh|cjs)/.test(command)) return true;
   const encoded = /-EncodedCommand ([A-Za-z0-9+/=]+)$/i.exec(command)?.[1];
   return Boolean(
     encoded &&
       Buffer.from(encoded, 'base64')
         .toString('utf16le')
-        .startsWith('# SUBC_WINDOWS_HOOK\n'),
+        .startsWith('# PISETU_WINDOWS_HOOK\n'),
   );
 };
-const providerName = 'Subconscious Gateway';
+const providerName = 'Pi Setu Gateway';
 const exists = async (file) => {
   try {
     await fs.access(file);
@@ -48,7 +48,7 @@ export function windowsHookCommand(
   const data = Buffer.from(
     JSON.stringify({ client, script, config, node }),
   ).toString('base64');
-  const source = `# SUBC_WINDOWS_HOOK\n$d = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String('${data}')) | ConvertFrom-Json\n& $d.node $d.script $d.client $d.config\nexit 0`;
+  const source = `# PISETU_WINDOWS_HOOK\n$d = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String('${data}')) | ConvertFrom-Json\n& $d.node $d.script $d.client $d.config\nexit 0`;
   return `powershell.exe -NoLogo -NoProfile -NonInteractive -EncodedCommand ${Buffer.from(source, 'utf16le').toString('base64')}`;
 }
 
@@ -120,7 +120,9 @@ export async function windowsSetup(
   const removing = action === 'uninstall';
   const needsKey = ['copilot', 'pi'].includes(id);
   if (installing && needsKey && !apiKey)
-    throw new Error('An API key is required for setup. Run subc login first.');
+    throw new Error(
+      'An API key is required for setup. Run pisetu login first.',
+    );
 
   if (id === 'codex') {
     // Codex is launch-only. Older versions merged compaction hooks into
@@ -128,8 +130,8 @@ export async function windowsSetup(
     const dir = env.CODEX_DIR || env.CODEX_HOME || path.join(home, '.codex');
     const hooksFile = path.join(dir, 'hooks.json');
     const legacy = [
-      path.join(dir, 'hooks', 'subconscious-hook.cjs'),
-      path.join(dir, 'subconscious-windows.json'),
+      path.join(dir, 'hooks', 'pisetu-hook.cjs'),
+      path.join(dir, 'pisetu-windows.json'),
     ];
     const present = await exists(hooksFile);
     const document = present ? await readJson(hooksFile, {}) : {};
@@ -140,22 +142,22 @@ export async function windowsSetup(
     for (const file of legacy) if (await exists(file)) leftovers.push(file);
     if (action === 'status') {
       log(
-        `codex: ${changed || leftovers.length ? 'old Subconscious hooks present' : 'no Subconscious hooks'} (${hooksFile})`,
+        `codex: ${changed || leftovers.length ? 'old Pi Setu hooks present' : 'no Pi Setu hooks'} (${hooksFile})`,
       );
       return 0;
     }
     if (changed) await writeJson(hooksFile, merged);
     for (const file of legacy) await fs.rm(file, { force: true });
-    log('codex: launch-only; old Subconscious hooks removed.');
+    log('codex: launch-only; old Pi Setu hooks removed.');
     return 0;
   }
   if (id === 'copilot') {
     const dir = path.join(home, '.copilot');
-    const hooksFile = path.join(dir, 'hooks', 'subconscious-hooks.json');
+    const hooksFile = path.join(dir, 'hooks', 'pisetu-hooks.json');
     // Pending-compaction markers from the PreCompact hook of older versions.
-    const pending = path.join(dir, 'subconscious-compact-pending');
-    const script = path.join(dir, 'hooks', 'subconscious-hook.cjs');
-    const config = path.join(dir, 'subconscious-windows.json');
+    const pending = path.join(dir, 'pisetu-compact-pending');
+    const script = path.join(dir, 'hooks', 'pisetu-hook.cjs');
+    const config = path.join(dir, 'pisetu-windows.json');
     const document = await readJson(hooksFile, {});
     // Validate all existing user configuration before writing any files.
     const merged = mergeHooks(
@@ -207,11 +209,11 @@ export async function windowsSetup(
         name: providerName,
         vendor: 'customendpoint',
         // biome-ignore lint/suspicious/noTemplateCurlyInString: VS Code secret input, not a JS template
-        apiKey: '${input:chat.lm.secret.subconscious-gateway}',
+        apiKey: '${input:chat.lm.secret.pisetu-gateway}',
         apiType: 'messages',
         models: modelIds(env).map((id) => ({
           id,
-          name: `Subconscious ${id}`,
+          name: `Pi Setu ${id}`,
           url: `${gatewayUrl}/v1/messages`,
           toolCalling: true,
           vision: modelSupportsVision(id),
@@ -219,7 +221,7 @@ export async function windowsSetup(
           maxOutputTokens: maxTokens,
           thinking: true,
           streaming: true,
-          requestHeaders: { 'x-subconscious-client': 'copilot' },
+          requestHeaders: { 'x-pi-setu-client': 'copilot' },
         })),
       });
     }
@@ -232,7 +234,7 @@ export async function windowsSetup(
         ),
       );
       log(
-        `${id}: ${hasHook ? 'Subconscious hooks installed' : 'no Subconscious hooks'} (${hooksFile})`,
+        `${id}: ${hasHook ? 'Pi Setu hooks installed' : 'no Pi Setu hooks'} (${hooksFile})`,
       );
       log(`Model configuration: ${providerFile}`);
       return 0;
@@ -253,7 +255,7 @@ export async function windowsSetup(
     await fs.rm(pending, { recursive: true, force: true });
     if (installing)
       log(
-        'Restart VS Code, select a Subconscious model, and enter your API key when prompted.',
+        'Restart VS Code, select a Pi Setu model, and enter your API key when prompted.',
       );
     log(`${id}: Windows integration ${installing ? 'installed' : 'removed'}.`);
     return 0;
@@ -265,20 +267,16 @@ export async function windowsSetup(
     const providers = object(document.providers ?? {}, 'Pi providers');
     if (action === 'status') {
       log(
-        `Pi: ${providers.subconscious ? 'Subconscious provider installed' : 'not installed'} (${modelsFile})`,
+        `Pi: ${providers.pisetu ? 'Pi Setu provider installed' : 'not installed'} (${modelsFile})`,
       );
       return 0;
     }
     // Keeps requests at the newest 30 images; same files as the shell runbook.
-    const imageWindow = path.join(
-      dir,
-      'extensions',
-      'subconscious-image-window',
-    );
+    const imageWindow = path.join(dir, 'extensions', 'pisetu-image-window');
     // The compaction extension and its config from older versions.
     const legacy = [
-      path.join(dir, 'extensions', 'subconscious-compaction.ts'),
-      path.join(dir, 'subconscious-windows.json'),
+      path.join(dir, 'extensions', 'pisetu-compaction.ts'),
+      path.join(dir, 'pisetu-windows.json'),
     ];
     if (installing) {
       const context = positiveInteger(
@@ -289,11 +287,11 @@ export async function windowsSetup(
         options['--max-tokens'] || value(env, 'PI_MAX_TOKENS'),
         'max-tokens',
       );
-      providers.subconscious = {
+      providers.pisetu = {
         baseUrl: `${gatewayUrl}/v1`,
         api: 'openai-completions',
         apiKey,
-        headers: { 'x-subconscious-client': 'pi' },
+        headers: { 'x-pi-setu-client': 'pi' },
         models: modelIds(env).map((id) => ({
           id,
           contextWindow: context,
@@ -313,7 +311,7 @@ export async function windowsSetup(
         { recursive: true },
       );
     } else {
-      delete providers.subconscious;
+      delete providers.pisetu;
       await fs.rm(imageWindow, { recursive: true, force: true });
     }
     for (const file of legacy) await fs.rm(file, { force: true });
@@ -326,7 +324,7 @@ export async function windowsSetup(
     const dir = path.join(home, id === 'claude-code' ? '.claude' : '.opencode');
     const legacy = path.join(
       dir,
-      id === 'claude-code' ? 'subconscious-gateway.env' : 'subconscious.env',
+      id === 'claude-code' ? 'pisetu-gateway.env' : 'pisetu.env',
     );
     let present = await exists(legacy);
     if (id === 'opencode') {
@@ -337,10 +335,10 @@ export async function windowsSetup(
       );
       if (document.provider !== undefined)
         object(document.provider, 'OpenCode providers');
-      present ||= Boolean(document.provider?.subconscious);
+      present ||= Boolean(document.provider?.pisetu);
       if (removing && (await exists(file))) {
-        if (document.provider) delete document.provider.subconscious;
-        if (document.model?.startsWith('subconscious/')) delete document.model;
+        if (document.provider) delete document.provider.pisetu;
+        if (document.model?.startsWith('pisetu/')) delete document.model;
         await writeJson(file, document);
       }
       if (removing)
@@ -349,7 +347,7 @@ export async function windowsSetup(
             env.XDG_CONFIG_HOME || path.join(home, '.config'),
             'opencode',
             'plugins',
-            'subconscious-compaction.ts',
+            'pisetu-compaction.ts',
           ),
           { force: true },
         );

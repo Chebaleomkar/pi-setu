@@ -11,7 +11,7 @@ import {
   setupCommand,
 } from './helpers/agent-command.js';
 
-const testDir = await fs.mkdtemp(path.join(os.tmpdir(), 'subc-codex-test-'));
+const testDir = await fs.mkdtemp(path.join(os.tmpdir(), 'pisetu-codex-test-'));
 const fakeCodex = path.join(testDir, 'codex');
 const capturedCatalog = path.join(testDir, 'catalog.json');
 
@@ -22,7 +22,7 @@ const setupEnv = {
   HOME: testDir,
   GATEWAY_URL: 'https://gateway.example',
   API_KEY: 'sk-test',
-  MODEL: 'subconscious/glm-5.3-marathon',
+  MODEL: 'pisetu/glm-5.3-marathon',
 };
 
 await fs.writeFile(
@@ -53,8 +53,8 @@ after(async () => {
 });
 
 test('Codex advertises image input for DeepSeek V4.1 only, selected or in the picker', async () => {
-  const visionModel = 'subconscious/deepseek-v4.1-flash-marathon';
-  const otherModel = 'subconscious/deepseek-v4-flash-marathon';
+  const visionModel = 'pisetu/deepseek-v4.1-flash-marathon';
+  const otherModel = 'pisetu/deepseek-v4-flash-marathon';
   for (const selected of [visionModel, otherModel]) {
     const result = runSync(
       launchCommand('codex', {
@@ -64,11 +64,9 @@ test('Codex advertises image input for DeepSeek V4.1 only, selected or in the pi
           GATEWAY_URL: 'https://gateway.example',
           API_KEY: 'sk-test',
           MODEL: selected,
-          SUBCONSCIOUS_MODELS: [
-            otherModel,
-            visionModel,
-            `${visionModel}-other`,
-          ].join('\n'),
+          PISETU_MODELS: [otherModel, visionModel, `${visionModel}-other`].join(
+            '\n',
+          ),
           CODEX_DIR: path.join(testDir, '.codex'),
           CAPTURED_CATALOG: capturedCatalog,
         },
@@ -90,7 +88,7 @@ test('Codex advertises image input for DeepSeek V4.1 only, selected or in the pi
 // Runs the runbook against the stub `codex` above and returns the model catalog
 // it generated. `env` overrides are layered on top of the shared defaults.
 // CODEX_API_KEY mirrors what runbookEnv always sets for the agent's own key
-// name, so the stub sees the same launch a real subc codex builds.
+// name, so the stub sees the same launch a real pisetu codex builds.
 async function captureCatalog(env = {}) {
   const result = runSync(
     launchCommand('codex', {
@@ -100,7 +98,7 @@ async function captureCatalog(env = {}) {
         GATEWAY_URL: 'https://gateway.example',
         API_KEY: 'sk-test',
         CODEX_API_KEY: 'sk-test',
-        MODEL: 'subconscious/glm-5.3-marathon',
+        MODEL: 'pisetu/glm-5.3-marathon',
         CODEX_DIR: path.join(testDir, '.codex'),
         CAPTURED_CATALOG: capturedCatalog,
         CAPTURED_ARGS: capturedArgs,
@@ -266,7 +264,7 @@ test('Codex launch allows a silent think longer than five minutes', async () => 
   // stream was cut while work was still running.
   const args = await captureArgs();
   const timeout = args.find((arg) =>
-    arg.startsWith('model_providers.subconscious.stream_idle_timeout_ms='),
+    arg.startsWith('model_providers.pisetu.stream_idle_timeout_ms='),
   );
   assert.ok(timeout, args.join(' '));
   const ms = Number(timeout.split('=')[1]);
@@ -276,9 +274,7 @@ test('Codex launch allows a silent think longer than five minutes', async () => 
 test('CODEX_STREAM_IDLE_TIMEOUT_MS overrides the stream idle timeout', async () => {
   const args = await captureArgs({ CODEX_STREAM_IDLE_TIMEOUT_MS: '1800000' });
   assert.ok(
-    args.includes(
-      'model_providers.subconscious.stream_idle_timeout_ms=1800000',
-    ),
+    args.includes('model_providers.pisetu.stream_idle_timeout_ms=1800000'),
     args.join(' '),
   );
 });
@@ -287,33 +283,33 @@ test('Codex keeps the gateway key out of its shell snapshots', async () => {
   // Codex writes every exported variable of its environment into
   // ~/.codex/shell_snapshots/*.sh, mode 644, and a killed session leaves the
   // file behind (openai/codex#30971). The exclude list names every variable
-  // subc itself gives the gateway key, so none of them lands in the snapshot.
-  // SUBC_API_KEY is included because the caller's environment often carries
+  // pisetu itself gives the gateway key, so none of them lands in the snapshot.
+  // PI_SETU_API_KEY is included because the caller's environment often carries
   // the key under that name too (the launch inherits it), and it reaches
-  // Codex even though subc never sets it.
+  // Codex even though pisetu never sets it.
   const args = await captureArgs();
   assert.ok(
     args.includes(
-      'shell_environment_policy.exclude=["SUBCONSCIOUS_API_KEY","CODEX_API_KEY","API_KEY","SUBC_API_KEY"]',
+      'shell_environment_policy.exclude=["PISETU_API_KEY","CODEX_API_KEY","API_KEY","PI_SETU_API_KEY"]',
     ),
     args.join(' '),
   );
 });
 
-test('Codex receives the gateway key only as SUBCONSCIOUS_API_KEY', async () => {
-  // Only SUBCONSCIOUS_API_KEY is read, through
-  // model_providers.subconscious.env_key. API_KEY, CODEX_API_KEY and
-  // SUBC_API_KEY would do nothing but sit in the shell snapshot, so they
+test('Codex receives the gateway key only as PISETU_API_KEY', async () => {
+  // Only PISETU_API_KEY is read, through
+  // model_providers.pisetu.env_key. API_KEY, CODEX_API_KEY and
+  // PI_SETU_API_KEY would do nothing but sit in the shell snapshot, so they
   // never reach the process: runbookEnv sets the first two, the caller's
   // environment can carry all three, and the runbook's env entries drop
   // them again.
-  await captureCatalog({ SUBC_API_KEY: 'sk-test' });
+  await captureCatalog({ PI_SETU_API_KEY: 'sk-test' });
   const lines = (await fs.readFile(capturedEnv, 'utf8')).split('\n');
   assert.ok(
-    lines.includes('SUBCONSCIOUS_API_KEY=sk-test'),
+    lines.includes('PISETU_API_KEY=sk-test'),
     'the gateway credential must still reach Codex',
   );
-  for (const name of ['API_KEY', 'CODEX_API_KEY', 'SUBC_API_KEY']) {
+  for (const name of ['API_KEY', 'CODEX_API_KEY', 'PI_SETU_API_KEY']) {
     assert.ok(
       !lines.some((line) => line.startsWith(`${name}=`)),
       `${name} must not reach the Codex process`,
@@ -324,7 +320,7 @@ test('Codex receives the gateway key only as SUBCONSCIOUS_API_KEY', async () => 
 test('the launch still authenticates and compacts after the snapshot guard', async () => {
   const args = await captureArgs();
   assert.ok(
-    args.includes('model_providers.subconscious.env_key=SUBCONSCIOUS_API_KEY'),
+    args.includes('model_providers.pisetu.env_key=PISETU_API_KEY'),
     args.join(' '),
   );
   const catalog = JSON.parse(await fs.readFile(capturedCatalog, 'utf8'));
@@ -338,7 +334,7 @@ test('the launch still authenticates and compacts after the snapshot guard', asy
 test('an old Codex turns shell snapshots off entirely', async () => {
   // Codex applies shell_environment_policy.exclude to snapshots only since
   // 0.158.0 (openai/codex#48099). On older versions the exclude list would
-  // not keep the key out of ~/.codex/shell_snapshots, so subc writes no
+  // not keep the key out of ~/.codex/shell_snapshots, so pisetu writes no
   // snapshot at all there instead (openai/codex#30971). A version that
   // cannot be read fails closed the same way: a wrapper can hide or
   // reformat `codex --version`, and trusting the read would let an old
@@ -396,19 +392,19 @@ test('the Codex help tells users to delete old snapshot files', () => {
     env: {
       ...process.env,
       HOME: testDir,
-      SUBC_CONFIG_DIR: path.join(testDir, 'subc'),
-      SUBC_DISABLE_UPDATE_CHECK: '1',
+      PISETU_CONFIG_DIR: path.join(testDir, 'pisetu'),
+      PISETU_DISABLE_UPDATE_CHECK: '1',
     },
   });
   assert.equal(result.status, 0, result.stderr);
   assert.match(result.stdout, /shell_snapshots/);
 });
 
-// The real `subc codex headless` launch against the stub codex, captured
+// The real `pisetu codex headless` launch against the stub codex, captured
 // through the full pipeline: cli.js builds the launch env — including the
 // user's own exclude list from CODEX_DIR/config.toml — the runbook rewrites
 // the argv, and the stub records what Codex finally receives. The
-// launchPlan-level tests above cannot see any of that, because subc's
+// launchPlan-level tests above cannot see any of that, because pisetu's
 // runbookEnv step is what computes the policy plumbing.
 const cliPath = new URL('../bin/cli.js', import.meta.url).pathname;
 
@@ -426,14 +422,14 @@ async function captureCliResult(
         ...process.env,
         PATH: `${testDir}:${process.env.PATH}`,
         HOME: testDir,
-        SUBC_CONFIG_DIR: path.join(testDir, 'subc'),
-        SUBC_DISABLE_UPDATE_CHECK: '1',
+        PISETU_CONFIG_DIR: path.join(testDir, 'pisetu'),
+        PISETU_DISABLE_UPDATE_CHECK: '1',
         GATEWAY_URL: 'https://gateway.example',
         API_KEY: 'sk-test',
         CODEX_API_KEY: 'sk-test',
-        SUBC_API_KEY: 'sk-test',
-        MODEL: 'subconscious/glm-5.3-marathon',
-        SUBCONSCIOUS_MODELS: 'subconscious/glm-5.3-marathon',
+        PI_SETU_API_KEY: 'sk-test',
+        MODEL: 'pisetu/glm-5.3-marathon',
+        PISETU_MODELS: 'pisetu/glm-5.3-marathon',
         CODEX_DIR: path.join(testDir, '.codex'),
         CAPTURED_ARGS: capturedArgs,
         CAPTURED_ENV: capturedEnv,
@@ -457,7 +453,7 @@ test("the launch unions the user's own Codex exclude list", async () => {
   // A -c shell_environment_policy.exclude replaces the user's own
   // config.toml list (Codex keeps one), so without the union the launch
   // would put the very values they hid into ~/.codex/shell_snapshots
-  // (openai/codex#30971). Their names ride along after subc's own.
+  // (openai/codex#30971). Their names ride along after pisetu's own.
   const codexDir = path.join(testDir, 'user-config');
   await fs.mkdir(codexDir, { recursive: true });
   await fs.writeFile(
@@ -467,11 +463,11 @@ test("the launch unions the user's own Codex exclude list", async () => {
   const args = await captureCliArgs({ CODEX_DIR: codexDir });
   assert.ok(
     args.includes(
-      'shell_environment_policy.exclude=["SUBCONSCIOUS_API_KEY","CODEX_API_KEY","API_KEY","SUBC_API_KEY","MY_CUSTOM_VALUE"]',
+      'shell_environment_policy.exclude=["PISETU_API_KEY","CODEX_API_KEY","API_KEY","PI_SETU_API_KEY","MY_CUSTOM_VALUE"]',
     ),
     args.join(' '),
   );
-  // A list across lines, with comments and a name subc already has: every
+  // A list across lines, with comments and a name pisetu already has: every
   // new name arrives, and none is duplicated.
   const multiline = path.join(testDir, 'user-config-multiline');
   await fs.mkdir(multiline, { recursive: true });
@@ -483,7 +479,7 @@ test("the launch unions the user's own Codex exclude list", async () => {
       'exclude = [',
       '  "THEIR_FIRST",',
       '  "THEIR_SECOND",  # trailing comment',
-      '  "SUBCONSCIOUS_API_KEY",',
+      '  "PI_SETU_API_KEY",',
       ']',
       '',
     ].join('\n'),
@@ -491,13 +487,13 @@ test("the launch unions the user's own Codex exclude list", async () => {
   const wide = await captureCliArgs({ CODEX_DIR: multiline });
   assert.ok(
     wide.includes(
-      'shell_environment_policy.exclude=["SUBCONSCIOUS_API_KEY","CODEX_API_KEY","API_KEY","SUBC_API_KEY","THEIR_FIRST","THEIR_SECOND"]',
+      'shell_environment_policy.exclude=["PISETU_API_KEY","CODEX_API_KEY","API_KEY","PI_SETU_API_KEY","THEIR_FIRST","THEIR_SECOND"]',
     ),
     wide.join(' '),
   );
   // A profile config file is a layer too: Codex loads
   // $CODEX_HOME/<name>.config.toml for the selected profile and honors its
-  // [shell_environment_policy], and subc cannot know which profile (if any)
+  // [shell_environment_policy], and pisetu cannot know which profile (if any)
   // the passthrough args select, so every profile file's names ride along.
   const profileHome = path.join(testDir, 'user-config-profile');
   await fs.mkdir(profileHome, { recursive: true });
@@ -508,7 +504,7 @@ test("the launch unions the user's own Codex exclude list", async () => {
   const withProfile = await captureCliArgs({ CODEX_DIR: profileHome });
   assert.ok(
     withProfile.includes(
-      'shell_environment_policy.exclude=["SUBCONSCIOUS_API_KEY","CODEX_API_KEY","API_KEY","SUBC_API_KEY","PROFILE_SECRET"]',
+      'shell_environment_policy.exclude=["PISETU_API_KEY","CODEX_API_KEY","API_KEY","PI_SETU_API_KEY","PROFILE_SECRET"]',
     ),
     withProfile.join(' '),
   );
@@ -516,11 +512,13 @@ test("the launch unions the user's own Codex exclude list", async () => {
   // under any other name.
   const lines = (await fs.readFile(capturedEnv, 'utf8')).split('\n');
   assert.ok(
-    !lines.some((line) => /^SUBC_CODEX_/.test(line)),
+    !lines.some((line) => /^PISETU_CODEX_/.test(line)),
     'internal policy plumbing must not reach Codex',
   );
   assert.ok(
-    !lines.some((line) => /^(API_KEY|CODEX_API_KEY|SUBC_API_KEY)=/.test(line)),
+    !lines.some((line) =>
+      /^(API_KEY|CODEX_API_KEY|PI_SETU_API_KEY)=/.test(line),
+    ),
     'the key must not reach Codex under any other name',
   );
 });
@@ -530,7 +528,9 @@ test('the launch unions a trusted project config into the exclude list', async (
   // user-level config (developers.openai.com/codex/config-file/
   // config-advanced), and the -c override replaces that list too, so the
   // project's hidden names have to ride along the same way.
-  const projectRoot = await fs.mkdtemp(path.join(os.tmpdir(), 'subc-project-'));
+  const projectRoot = await fs.mkdtemp(
+    path.join(os.tmpdir(), 'pisetu-project-'),
+  );
   await fs.mkdir(path.join(projectRoot, '.codex'), { recursive: true });
   await fs.writeFile(path.join(projectRoot, '.git'), '');
   await fs.writeFile(
@@ -540,7 +540,7 @@ test('the launch unions a trusted project config into the exclude list', async (
   const { args } = await captureCliResult({}, { cwd: projectRoot });
   assert.ok(
     args.includes(
-      'shell_environment_policy.exclude=["SUBCONSCIOUS_API_KEY","CODEX_API_KEY","API_KEY","SUBC_API_KEY","PROJECT_SECRET"]',
+      'shell_environment_policy.exclude=["PISETU_API_KEY","CODEX_API_KEY","API_KEY","PI_SETU_API_KEY","PROJECT_SECRET"]',
     ),
     args.join(' '),
   );
@@ -587,10 +587,10 @@ test('an unreadable user policy keeps their list and turns snapshots off', async
 });
 
 test('a user -c exclude override is merged, not replaced', async () => {
-  // subc's own -c words come before the passthrough args and Codex keeps
+  // pisetu's own -c words come before the passthrough args and Codex keeps
   // the last value for a key, so the user's own exclude list would
-  // silently replace subc's, and the gateway key would land back in the
-  // mode-644 snapshot (openai/codex#30971). Their names are kept; subc's
+  // silently replace pisetu's, and the gateway key would land back in the
+  // mode-644 snapshot (openai/codex#30971). Their names are kept; pisetu's
   // union rides along in the same, still-last word.
   const args = await captureCliArgs(
     {},
@@ -605,22 +605,22 @@ test('a user -c exclude override is merged, not replaced', async () => {
   const excludeWords = args.filter((arg) =>
     arg.startsWith('shell_environment_policy.exclude='),
   );
-  // subc's template word first, the user's merged word last: last-wins
+  // pisetu's template word first, the user's merged word last: last-wins
   // keeps the merged list.
   assert.equal(excludeWords.length, 2, args.join(' '));
   assert.equal(
     excludeWords[1],
-    'shell_environment_policy.exclude=["SUBCONSCIOUS_API_KEY","CODEX_API_KEY","API_KEY","SUBC_API_KEY","MY_CUSTOM_VALUE"]',
+    'shell_environment_policy.exclude=["PISETU_API_KEY","CODEX_API_KEY","API_KEY","PI_SETU_API_KEY","MY_CUSTOM_VALUE"]',
     args.join(' '),
   );
 });
 
 test('a user -c snapshot override cannot re-enable snapshots', async () => {
   // features.shell_snapshot=true in the passthrough args would land after
-  // every word subc writes and re-enable the snapshots the launch turned
+  // every word pisetu writes and re-enable the snapshots the launch turned
   // off — fatal on a Codex older than 0.158.0, where the exclude list is
   // not applied to snapshots at all. The guard pins the switch to false;
-  // subc's own exclude override stays in force.
+  // pisetu's own exclude override stays in force.
   const args = await captureCliArgs(
     {},
     { argv: ['--', '-c', 'features.shell_snapshot=true'] },
@@ -629,7 +629,7 @@ test('a user -c snapshot override cannot re-enable snapshots', async () => {
   assert.ok(args.includes('features.shell_snapshot=false'), args.join(' '));
   assert.ok(
     args.includes(
-      'shell_environment_policy.exclude=["SUBCONSCIOUS_API_KEY","CODEX_API_KEY","API_KEY","SUBC_API_KEY"]',
+      'shell_environment_policy.exclude=["PISETU_API_KEY","CODEX_API_KEY","API_KEY","PI_SETU_API_KEY"]',
     ),
     args.join(' '),
   );
@@ -684,7 +684,7 @@ test('a user -c list the reader cannot merge keeps their names and turns snapsho
   );
   assert.ok(
     singleQuoted.includes(
-      'shell_environment_policy.exclude=["SUBCONSCIOUS_API_KEY","CODEX_API_KEY","API_KEY","SUBC_API_KEY","MINE"]',
+      'shell_environment_policy.exclude=["PISETU_API_KEY","CODEX_API_KEY","API_KEY","PI_SETU_API_KEY","MINE"]',
     ),
     singleQuoted.join(' '),
   );
@@ -708,7 +708,7 @@ test('a user -c list the reader cannot merge keeps their names and turns snapsho
 
 test('a user -c features table cannot re-enable snapshots', async () => {
   // -c features={shell_snapshot=true} is valid Codex config and lands
-  // after every word subc writes, so without the guard it re-enables the
+  // after every word pisetu writes, so without the guard it re-enables the
   // snapshots the launch keeps the gateway key out of
   // (openai/codex#30971). Their table stays as they wrote it — it may
   // carry settings that have nothing to do with snapshots — and a
@@ -753,7 +753,7 @@ test('status and uninstall still run when a saved setting is invalid', () => {
         env: {
           ...process.env,
           HOME: home,
-          SUBC_CONFIG_DIR: path.join(home, 'subc'),
+          PISETU_CONFIG_DIR: path.join(home, 'pisetu'),
           CODEX_REASONING_EFFORT: 'bogus',
           MODEL: 'not a model!',
         },
@@ -770,14 +770,14 @@ test('status and uninstall still run when a saved setting is invalid', () => {
     }
 });
 
-// What older subc versions left in ~/.codex: two hook groups merged into the
+// What older pisetu versions left in ~/.codex: two hook groups merged into the
 // user's hooks.json, the hook script, its env file, and its log directory.
 async function writeOldInstall(codexDir, userHooks) {
-  const script = path.join(codexDir, 'subconscious-hook.sh');
+  const script = path.join(codexDir, 'pisetu-hook.sh');
   const ours = (statusMessage) => ({
     hooks: [{ type: 'command', command: script, timeout: 3, statusMessage }],
   });
-  await fs.mkdir(path.join(codexDir, 'subconscious-hook-logs'), {
+  await fs.mkdir(path.join(codexDir, 'pisetu-hook-logs'), {
     recursive: true,
   });
   await fs.writeFile(
@@ -794,11 +794,8 @@ async function writeOldInstall(codexDir, userHooks) {
     }),
   );
   await fs.writeFile(script, '#!/bin/sh\n', { mode: 0o755 });
-  await fs.writeFile(path.join(codexDir, 'subconscious-hooks.env'), 'x=1\n');
-  await fs.writeFile(
-    path.join(codexDir, 'subconscious-hook-logs', 's.log'),
-    'x\n',
-  );
+  await fs.writeFile(path.join(codexDir, 'pisetu-hooks.env'), 'x=1\n');
+  await fs.writeFile(path.join(codexDir, 'pisetu-hook-logs', 's.log'), 'x\n');
 }
 
 const userGroup = (command) => ({ hooks: [{ type: 'command', command }] });
@@ -814,7 +811,7 @@ test('a fresh Codex launch and install write nothing to the Codex directory', as
 });
 
 for (const how of ['launch', 'install', 'uninstall'])
-  test(`Codex ${how} removes old Subconscious hooks and keeps the user's`, async () => {
+  test(`Codex ${how} removes old Pi Setu hooks and keeps the user's`, async () => {
     const codexDir = path.join(testDir, `codex-old-${how}`);
     const user = {
       PreToolUse: [userGroup('/usr/local/bin/guard.sh')],
@@ -854,7 +851,7 @@ test('Codex uninstall removes old hooks under CODEX_HOME', async () => {
   assert.deepEqual(await fs.readdir(codexDir), ['hooks.json']);
 });
 
-test('Codex launch does not rewrite a hooks.json without Subconscious hooks', async () => {
+test('Codex launch does not rewrite a hooks.json without Pi Setu hooks', async () => {
   const codexDir = path.join(testDir, 'codex-untouched');
   const hooksJson = path.join(codexDir, 'hooks.json');
   const original = '{ "hooks": {"Stop": [] } }\n';
@@ -866,18 +863,18 @@ test('Codex launch does not rewrite a hooks.json without Subconscious hooks', as
   assert.equal(await fs.readFile(hooksJson, 'utf8'), original);
 });
 
-test('Codex status reports old Subconscious hooks until they are removed', async () => {
+test('Codex status reports old Pi Setu hooks until they are removed', async () => {
   const codexDir = path.join(testDir, 'codex-status');
   await writeOldInstall(codexDir, {});
   const status = () =>
     runSync(
       setupCommand('codex', ['status'], { ...setupEnv, CODEX_DIR: codexDir }),
     ).stdout;
-  assert.match(status(), /old Subconscious hooks: present/);
+  assert.match(status(), /old Pi Setu hooks: present/);
   runSync(
     setupCommand('codex', ['uninstall'], { ...setupEnv, CODEX_DIR: codexDir }),
   );
-  assert.match(status(), /old Subconscious hooks: none/);
+  assert.match(status(), /old Pi Setu hooks: none/);
 });
 
 test('Codex launch leaves a hooks.json it cannot parse unchanged', async () => {
@@ -885,7 +882,7 @@ test('Codex launch leaves a hooks.json it cannot parse unchanged', async () => {
   // best-effort, so it must keep the user's file rather than replace it.
   const codexDir = path.join(testDir, 'codex-unparseable');
   const hooksJson = path.join(codexDir, 'hooks.json');
-  const original = '{"hooks":{"Stop":"subconscious-hook.sh"\n';
+  const original = '{"hooks":{"Stop":"pisetu-hook.sh"\n';
   await fs.mkdir(codexDir, { recursive: true });
   await fs.writeFile(hooksJson, original);
 

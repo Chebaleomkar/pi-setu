@@ -10,20 +10,20 @@ import {
 } from '../bin/agent-data.js';
 import { launchPlan } from '../bin/agent-launch.js';
 
-const SUBC_FLAGS = new Set(['--model', '-p', '--profile', '--help', '-h']);
+const PISETU_FLAGS = new Set(['--model', '-p', '--profile', '--help', '-h']);
 // Set by the launcher itself rather than declared by an agent.
 const LAUNCHER_ENV = new Set([
-  'SUBC_CLAUDE_SETTINGS',
-  'SUBC_CODEX_USER_EXCLUDES',
+  'PISETU_CLAUDE_SETTINGS',
+  'PISETU_CODEX_USER_EXCLUDES',
 ]);
 const REF = /\$\{([A-Z_][A-Z0-9_]*)\}/g;
 
 const env = {
   GATEWAY_URL: 'https://gateway.example',
   API_KEY: 'sk-test',
-  MODEL: 'subconscious/glm-5.3-marathon',
-  SUBCONSCIOUS_MODELS: 'subconscious/glm-5.3-marathon',
-  SUBC_CLAUDE_SETTINGS: '{}',
+  MODEL: 'pisetu/glm-5.3-marathon',
+  PISETU_MODELS: 'pisetu/glm-5.3-marathon',
+  PISETU_CLAUDE_SETTINGS: '{}',
 };
 
 function readAgentFile(id) {
@@ -71,13 +71,13 @@ test('commands and aliases route to exactly one agent', () => {
   assert.ok(names.length > 0);
 });
 
-test('flags are unique per agent and never shadow subc flags', () => {
+test('flags are unique per agent and never shadow pisetu flags', () => {
   for (const agent of AGENTS) {
     const flags = agentInputs(agent)
       .map((input) => input.flag)
       .filter(Boolean);
     assert.equal(new Set(flags).size, flags.length, agent.id);
-    for (const flag of flags) assert.ok(!SUBC_FLAGS.has(flag), flag);
+    for (const flag of flags) assert.ok(!PISETU_FLAGS.has(flag), flag);
   }
 });
 

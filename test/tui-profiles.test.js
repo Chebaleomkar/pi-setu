@@ -4,13 +4,13 @@ import os from 'node:os';
 import path from 'node:path';
 import { after, test } from 'node:test';
 
-const root = await fs.mkdtemp(path.join(os.tmpdir(), 'subc-tui-profiles-'));
-process.env.SUBC_CONFIG_DIR = root;
-process.env.SUBC_DISABLE_UPDATE_CHECK = '1';
-delete process.env.SUBCONSCIOUS_API_KEY;
-delete process.env.SUBCONSCIOUS_BASE_URL;
-delete process.env.SUBCONSCIOUS_URL;
-delete process.env.SUBCONSCIOUS_MODEL;
+const root = await fs.mkdtemp(path.join(os.tmpdir(), 'pisetu-tui-profiles-'));
+process.env.PISETU_CONFIG_DIR = root;
+process.env.PISETU_DISABLE_UPDATE_CHECK = '1';
+delete process.env.PISETU_API_KEY;
+delete process.env.PISETU_BASE_URL;
+delete process.env.PISETU_URL;
+delete process.env.PISETU_MODEL;
 
 const { ensureProfile, loadProfile, updateProfile } = await import(
   '../bin/profiles.js'
@@ -27,8 +27,8 @@ test('switching TUI profiles reloads paths, endpoints, models and authentication
     await updateProfile(name, {
       GATEWAY_URL: `https://${name}-gateway.example`,
       PLATFORM_URL: `https://${name}-platform.example`,
-      MODEL: `subconscious/${name}`,
-      CLAUDE_CODE_SUBAGENT_MODEL: `subconscious/${name}-subagent`,
+      MODEL: `pisetu/${name}`,
+      CLAUDE_CODE_SUBAGENT_MODEL: `pisetu/${name}-subagent`,
     });
   }
   const script = path.join(root, 'fake-tui.mjs');
@@ -72,8 +72,8 @@ await fs.writeFile(args[args.indexOf('--result') + 1], JSON.stringify(selection)
     assert.equal(state.savedGatewayUrl, state.gatewayUrl);
     assert.equal(state.platformUrl, `https://${name}-platform.example`);
     assert.equal(state.savedPlatformUrl, state.platformUrl);
-    assert.equal(state.selectedModel, `subconscious/${name}`);
-    assert.equal(state.subagentModel, `subconscious/${name}-subagent`);
+    assert.equal(state.selectedModel, `pisetu/${name}`);
+    assert.equal(state.subagentModel, `pisetu/${name}-subagent`);
   }
   assert.deepEqual(
     requests,

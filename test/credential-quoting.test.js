@@ -14,7 +14,7 @@ import { runSync, setupCommand } from './helpers/agent-command.js';
 // reporting. These tests install with a key containing quotes and assert it
 // survives the round trip byte for byte.
 
-const testDir = await fs.mkdtemp(path.join(os.tmpdir(), 'subc-quote-test-'));
+const testDir = await fs.mkdtemp(path.join(os.tmpdir(), 'pisetu-quote-test-'));
 
 after(async () => {
   await fs.rm(testDir, { recursive: true, force: true });
@@ -31,8 +31,8 @@ function baseEnv(extra = {}) {
     NO_COLOR: '1',
     GATEWAY_URL: 'https://gateway.example',
     API_KEY: 'sk-unused',
-    MODEL: 'subconscious/glm-5.3-marathon',
-    SUBCONSCIOUS_MODELS: 'subconscious/glm-5.3-marathon',
+    MODEL: 'pisetu/glm-5.3-marathon',
+    PISETU_MODELS: 'pisetu/glm-5.3-marathon',
     ...extra,
   };
 }
@@ -47,7 +47,7 @@ const exists = (file) =>
 async function sourceAndRead(file, marker, extraEnv = {}) {
   const result = spawnSync(
     'bash',
-    ['-c', 'source "$1"; printf %s "$SUBCONSCIOUS_API_KEY"', 'bash', file],
+    ['-c', 'source "$1"; printf %s "$PISETU_API_KEY"', 'bash', file],
     { encoding: 'utf8', env: { ...process.env, ...extraEnv } },
   );
   return { value: result.stdout, ran: await exists(marker) };
@@ -77,7 +77,7 @@ test('Copilot hook env file round-trips a key containing a quote', async () => {
   );
   assert.equal(result.status, 0, result.stderr);
 
-  const envFile = path.join(home, '.copilot', 'subconscious-hooks.env');
+  const envFile = path.join(home, '.copilot', 'pisetu-hooks.env');
   assert.ok(await exists(envFile), 'copilot install wrote no env file');
 
   const { value, ran } = await sourceAndRead(envFile, marker);
@@ -92,7 +92,7 @@ test('Copilot hook env file round-trips a key containing a quote', async () => {
 
 test('Copilot hook env file round-trips a quote key under pre-4.3 bash quoting', async () => {
   // macOS still ships bash 3.2, where a backslash in a pattern-substitution
-  // replacement is literal. subc_shell_quote first relied on that backslash
+  // replacement is literal. pisetu_shell_quote first relied on that backslash
   // handling, so on bash older than 4.3 every quote in the key became \'\'\'
   // and the hook env file failed to source — the same credential loss the
   // raw interpolation caused. BASH_COMPAT makes bash 4.4 and later apply the
@@ -111,7 +111,7 @@ test('Copilot hook env file round-trips a quote key under pre-4.3 bash quoting',
   );
   assert.equal(result.status, 0, result.stderr);
 
-  const envFile = path.join(home, '.copilot', 'subconscious-hooks.env');
+  const envFile = path.join(home, '.copilot', 'pisetu-hooks.env');
   assert.ok(await exists(envFile), 'copilot install wrote no env file');
 
   const { value, ran } = await sourceAndRead(envFile, marker, {
@@ -147,11 +147,8 @@ test('Pi models.json round-trips a key containing quotes and keeps other provide
   const models = JSON.parse(
     await fs.readFile(path.join(dir, 'models.json'), 'utf8'),
   );
-  assert.equal(models.providers.subconscious.apiKey, key);
-  assert.equal(
-    models.providers.subconscious.baseUrl,
-    'https://gateway.example/v1',
-  );
+  assert.equal(models.providers.pisetu.apiKey, key);
+  assert.equal(models.providers.pisetu.baseUrl, 'https://gateway.example/v1');
   assert.equal(models.providers.mine.apiKey, 'keep');
 });
 
@@ -160,11 +157,7 @@ test('Pi install writes every catalog model for a key containing a quote', async
   // own; two or more make it a comma-joined list that needs its own brackets
   // on the way into --argjson.
   const dir = path.join(testDir, 'pi-multi');
-  const catalog = [
-    'subconscious/one',
-    'subconscious/two',
-    'subconscious/three',
-  ];
+  const catalog = ['pisetu/one', 'pisetu/two', 'pisetu/three'];
   const key = "sk-plain'with quote";
   const result = runSync(
     setupCommand(
@@ -172,7 +165,7 @@ test('Pi install writes every catalog model for a key containing a quote', async
       ['install', '--api-key', key],
       baseEnv({
         PI_CODING_AGENT_DIR: dir,
-        SUBCONSCIOUS_MODELS: catalog.join('\n'),
+        PISETU_MODELS: catalog.join('\n'),
       }),
     ),
   );
@@ -180,10 +173,10 @@ test('Pi install writes every catalog model for a key containing a quote', async
   const models = JSON.parse(
     await fs.readFile(path.join(dir, 'models.json'), 'utf8'),
   );
-  assert.equal(models.providers.subconscious.apiKey, key);
+  assert.equal(models.providers.pisetu.apiKey, key);
   assert.deepEqual(
-    models.providers.subconscious.models.map((m) => m.id),
+    models.providers.pisetu.models.map((m) => m.id),
     // modelIds() puts the launch MODEL first, then the catalog.
-    ['subconscious/glm-5.3-marathon', ...catalog],
+    ['pisetu/glm-5.3-marathon', ...catalog],
   );
 });

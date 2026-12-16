@@ -1,6 +1,6 @@
 # Contributing
 
-This repository is the `subc` CLI, published as `subconscious-cli`.
+This repository is the `pisetu` CLI, published as `pi-setu-cli`.
 
 ## Prerequisites
 
@@ -64,7 +64,7 @@ Open one pull request per change. `main` accepts changes only through a pull req
 1. Every merge to `main` rebuilds one rolling release pull request, `chore(main): release X.Y.Z`, from the `automation/release` branch. Its body previews the GitHub-generated release notes.
 2. The version is a patch bump by default. For a minor or major release, add the `bump:minor` or `bump:major` label to the release pull request. Then run the `Release automation` workflow with `update-pr`, or wait for the next merge to `main`.
 3. Merging the release pull request is the release. The automation tags the merge commit `vX.Y.Z` and publishes the GitHub Release with the generated notes.
-4. The tag push starts `.github/workflows/npm-publish.yml`. It refuses a tag that is not a release merge on `main`, then publishes `subconscious-cli` to npm.
+4. The tag push starts `.github/workflows/npm-publish.yml`. It refuses a tag that is not a release merge on `main`, then publishes `pi-setu-cli` to npm.
 
 Laptop `npm publish` is refused.
 
@@ -72,7 +72,7 @@ To recover a release, run the `Release automation` workflow by hand. The `promot
 
 ## Daily vulnerability scan
 
-`.github/workflows/supply-chain-daily.yml` runs at 13:00 UTC. It can also be started with `workflow_dispatch`. It runs `govulncheck` on the published npm tag and on `main`. Called findings open or update one public GitHub issue, `Go vulnerabilities in subconscious-cli`, labeled `bug` and `help wanted`. A later clean scan comments and closes that issue. The workflow is not a required pull-request check. It uses the job's `GITHUB_TOKEN` and does not need a new repository secret.
+`.github/workflows/supply-chain-daily.yml` runs at 13:00 UTC. It can also be started with `workflow_dispatch`. It runs `govulncheck` on the published npm tag and on `main`. Called findings open or update one public GitHub issue, `Go vulnerabilities in pi-setu-cli`, labeled `bug` and `help wanted`. A later clean scan comments and closes that issue. The workflow is not a required pull-request check. It uses the job's `GITHUB_TOKEN` and does not need a new repository secret.
 
 ## Maintainers: protect main
 
@@ -94,12 +94,12 @@ Also require a pull request before merging, and block force pushes.
 
 Repository secret, supplied by a maintainer:
 
-- `RELEASE_GITHUB_TOKEN`: a fine-grained PAT for `subconscious-systems/subconscious` with Contents read and write, and Pull requests read and write. Metadata read is included automatically. Contents write covers the release branch, the tags, and the GitHub Releases.
+- `RELEASE_GITHUB_TOKEN`: a fine-grained PAT for `paytm/pi-setu` with Contents read and write, and Pull requests read and write. Metadata read is included automatically. Contents write covers the release branch, the tags, and the GitHub Releases.
 
-npm publish uses [trusted publishing](https://docs.npmjs.com/trusted-publishers), not a long-lived token. On the `subconscious-cli` package settings, add one GitHub Actions trusted publisher:
+npm publish uses [trusted publishing](https://docs.npmjs.com/trusted-publishers), not a long-lived token. On the `pi-setu-cli` package settings, add one GitHub Actions trusted publisher:
 
-- Organization or user: `subconscious-systems`
-- Repository: `subconscious`
+- Organization or user: `paytm`
+- Repository: `pisetu`
 - Workflow filename: `npm-publish.yml`
 - Environment name: leave empty
 - Allowed actions: allow direct `npm publish`

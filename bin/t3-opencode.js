@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 
 /**
- * The adapter behind T3 Code's "Subconscious (OpenCode)" provider; see
- * `t3-plan.js`. The helper (`serve` and its flags) gets the Subconscious
+ * The adapter behind T3 Code's "Pi Setu (OpenCode)" provider; see
+ * `t3-plan.js`. The helper (`serve` and its flags) gets the Pi Setu
  * launch. `--version` and `--help` run the real OpenCode unchanged. Every
  * other command is refused.
  */

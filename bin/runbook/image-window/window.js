@@ -1,17 +1,17 @@
-// The image window: keep a request to Subconscious at the newest screenshots.
+// The image window: keep a request to Pi Setu at the newest screenshots.
 //
 // Every coding agent resends its whole history, every screenshot included, on
 // every turn, so a long screenshot session's upload grows without end. The
-// Subconscious gateway refuses a request body over 48 MiB with HTTP 413
+// Pi Setu gateway refuses a request body over 48 MiB with HTTP 413
 // request_too_large. It does not trim images and does not add text around
-// them, so the client owns both. subc's Pi extension (index.ts) and OpenCode
+// them, so the client owns both. pisetu's Pi extension (index.ts) and OpenCode
 // plugin apply this rule before the request leaves the machine:
 //
 //   put the text IMAGE_LABEL before every image; keep the newest images, up
 //   to MAX_IMAGES and about SOFT_IMAGE_BYTES in total; remove every older
 //   image and leave its label.
 //
-// The label is what keeps Subconscious Cache working. Because the label is
+// The label is what keeps Pi Setu Cache working. Because the label is
 // before every image on every request, removing an image later removes only
 // the image's own tokens, and nothing around it moves. The cache then reuses
 // the rest of the conversation. The window labels every image from the first
@@ -37,15 +37,15 @@ export const DEFAULT_SOFT_IMAGE_MIB = 25;
 export const DEFAULT_HARD_IMAGE_MIB = 30;
 export const SOFT_IMAGE_BYTES =
   positiveNumber(
-    process.env.SUBCONSCIOUS_IMAGE_WINDOW_SOFT_MIB,
+    process.env.PISETU_IMAGE_WINDOW_SOFT_MIB,
     DEFAULT_SOFT_IMAGE_MIB,
   ) * MIB;
 export const HARD_IMAGE_BYTES =
   positiveNumber(
-    process.env.SUBCONSCIOUS_IMAGE_WINDOW_HARD_MIB,
+    process.env.PISETU_IMAGE_WINDOW_HARD_MIB,
     DEFAULT_HARD_IMAGE_MIB,
   ) * MIB;
-const SUBCONSCIOUS_MODEL = /^subconscious\//;
+const PISETU_MODEL = /^pisetu\//;
 
 function positiveNumber(raw, fallback) {
   const value = Number(raw);
@@ -127,7 +127,7 @@ export function windowImages(
   softBytes = SOFT_IMAGE_BYTES,
   hardBytes = HARD_IMAGE_BYTES,
 ) {
-  if (!SUBCONSCIOUS_MODEL.test(payload?.model ?? '')) return undefined;
+  if (!PISETU_MODEL.test(payload?.model ?? '')) return undefined;
   if (!Array.isArray(payload.messages)) return undefined;
   const history = imageHistory(payload.messages);
   if (history.sizes.length === 0) return undefined;

@@ -43,17 +43,14 @@ test('fetchLatestVersion checks the npm latest endpoint without caching', async 
   });
 
   assert.equal(version, '4.1.0');
-  assert.equal(
-    request.url,
-    'https://registry.npmjs.org/subconscious-cli/latest',
-  );
+  assert.equal(request.url, 'https://registry.npmjs.org/pi-setu-cli/latest');
   assert.equal(request.options.cache, 'no-store');
   assert.ok(request.options.signal instanceof AbortSignal);
 });
 
 test('renderUpdateNotice keeps the selectable options outside the box', () => {
   const notice = renderUpdateNotice('4.0.0', '4.1.0');
-  assert.match(notice, /Subconscious CLI/);
+  assert.match(notice, /Pi Setu CLI/);
   assert.match(notice, /Update available/);
   assert.match(notice, /▄██▄▄ ▄██▄ ▄▄██▄/);
   assert.match(notice, /4\.0\.0 {2}→ {2}4\.1\.0/);
@@ -61,7 +58,7 @@ test('renderUpdateNotice keeps the selectable options outside the box', () => {
 
   const options = renderUpdateOptions(0, { installedVersion: '4.0.0' });
   assert.match(options, /›\s+Update now/);
-  assert.match(options, /Runs `npm install -g subconscious-cli@latest`/);
+  assert.match(options, /Runs `npm install -g pi-setu-cli@latest`/);
   assert.match(options, /\s+Skip for now/);
   assert.match(options, /Continue this command with version 4\.0\.0/);
 });
@@ -69,7 +66,7 @@ test('renderUpdateNotice keeps the selectable options outside the box', () => {
 test('detectInstallTarget updates the npm prefix that contains the running CLI', () => {
   assert.deepEqual(
     detectInstallTarget(
-      '/Users/me/.nvm/versions/node/v22/lib/node_modules/subconscious-cli/bin/update-check.js',
+      '/Users/me/.nvm/versions/node/v22/lib/node_modules/pi-setu-cli/bin/update-check.js',
       'darwin',
     ),
     {
@@ -79,10 +76,10 @@ test('detectInstallTarget updates the npm prefix that contains the running CLI',
         '-g',
         '--prefix',
         '/Users/me/.nvm/versions/node/v22',
-        'subconscious-cli@latest',
+        'pi-setu-cli@latest',
       ],
       display:
-        'npm install -g --prefix /Users/me/.nvm/versions/node/v22 subconscious-cli@latest',
+        'npm install -g --prefix /Users/me/.nvm/versions/node/v22 pi-setu-cli@latest',
       prefix: '/Users/me/.nvm/versions/node/v22',
     },
   );
@@ -131,7 +128,7 @@ test('showUpdateNotice installs after Update is selected', async () => {
   assert.equal(installs, 1);
   assert.equal(result.action, 'updated');
   assert.match(output.join(''), /Update complete/);
-  assert.match(output.join(''), /Re-run your subc command/);
+  assert.match(output.join(''), /Re-run your pisetu command/);
 });
 
 test('showUpdateNotice continues without installing after Skip is selected', async () => {
@@ -168,7 +165,7 @@ test('installLatest invokes npm without a shell', async () => {
   assert.equal(installed, true);
   assert.deepEqual(invocation, {
     command: 'npm',
-    args: ['install', '-g', 'subconscious-cli@latest'],
+    args: ['install', '-g', 'pi-setu-cli@latest'],
     options: { stdio: 'inherit' },
   });
 });

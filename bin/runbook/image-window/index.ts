@@ -1,5 +1,5 @@
 // Pi extension (Pi loads a folder's index.ts): label every image in a request
-// to Subconscious and keep the request at the newest 30 images, so a long
+// to Pi Setu and keep the request at the newest 30 images, so a long
 // screenshot session's upload stops growing. The rule lives in window.js
 // (plain JS so the CLI's tests can import it).
 

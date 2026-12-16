@@ -89,7 +89,7 @@ test('profiles get separate Keychain items, and a custom config dir gets its own
   });
   const custom = createCredentialStore({
     platform: 'darwin',
-    env: { SUBC_CONFIG_DIR: '/tmp/work' },
+    env: { PISETU_CONFIG_DIR: '/tmp/work' },
     run: sec.run,
   });
 
@@ -102,11 +102,11 @@ test('profiles get separate Keychain items, and a custom config dir gets its own
   assert.equal(await plain.read('default'), KEY);
 });
 
-test('Linux, Windows and SUBC_CREDENTIAL_STORE=file use no Keychain', async () => {
+test('Linux, Windows and PISETU_CREDENTIAL_STORE=file use no Keychain', async () => {
   for (const options of [
     { platform: 'linux', env: {} },
     { platform: 'win32', env: {} },
-    { platform: 'darwin', env: { SUBC_CREDENTIAL_STORE: 'file' } },
+    { platform: 'darwin', env: { PISETU_CREDENTIAL_STORE: 'file' } },
   ]) {
     const sec = fakeSecurity();
     const store = createCredentialStore({ ...options, run: sec.run });

@@ -1,5 +1,5 @@
 /**
- * The checks that every `subc t3` provider must pass, run once per provider:
+ * The checks that every `pisetu t3` provider must pass, run once per provider:
  * the install round trip, the key in the env name the agent reads, the
  * passthrough and refused commands, and the failed launches. Each provider
  * supplies a fixture. Shared code that does not depend on the provider is
@@ -15,9 +15,9 @@ import { T3_PROVIDERS } from '../bin/t3-providers.js';
 import {
   fakeGateway,
   GOOD_KEY,
+  pisetu,
   readRecords,
   run,
-  subc,
   t3Sandbox,
 } from './helpers/t3-sandbox.js';
 
@@ -46,15 +46,15 @@ const FIXTURES = {
       ['app-server', 'daemon', 'start'],
       ['-c', 'x=1', 'features', 'enable', 'apps'],
     ],
-    carrier: 'SUBCONSCIOUS_API_KEY',
+    carrier: 'PISETU_API_KEY',
     // Codex's OpenAI credential stays empty, so a launch switched back to
-    // OpenAI has no key to send. API_KEY and SUBC_API_KEY travel the same
-    // way: Codex reads only SUBCONSCIOUS_API_KEY, and any other name would
+    // OpenAI has no key to send. API_KEY and PI_SETU_API_KEY travel the same
+    // way: Codex reads only PISETU_API_KEY, and any other name would
     // sit in its shell snapshots (openai/codex#30971).
-    unset: ['CODEX_API_KEY', 'API_KEY', 'SUBC_API_KEY'],
+    unset: ['CODEX_API_KEY', 'API_KEY', 'PI_SETU_API_KEY'],
     entry: (box) => ({
       driver: 'codex',
-      displayName: 'Subconscious (Codex)',
+      displayName: 'Pi Setu (Codex)',
       enabled: true,
       config: {
         setupMode: 'existing',
@@ -86,7 +86,7 @@ const FIXTURES = {
     unset: [],
     entry: (box) => ({
       driver: 'claudeAgent',
-      displayName: 'Subconscious (Claude)',
+      displayName: 'Pi Setu (Claude)',
       enabled: true,
       config: { binaryPath: box.claudeLauncher },
     }),
@@ -101,15 +101,15 @@ const FIXTURES = {
     stdout: () => /^server listening on http:\/\/127\.0\.0\.1:\d+\n$/,
     passthrough: [['--help']],
     notConfigured: (record) =>
-      assert.equal(record.env.SUBCONSCIOUS_API_KEY, undefined),
+      assert.equal(record.env.PISETU_API_KEY, undefined),
     refused: [['upgrade'], []],
-    carrier: 'SUBCONSCIOUS_API_KEY',
+    carrier: 'PISETU_API_KEY',
     // OpenCode sends OPENCODE_API_KEY to opencode.ai, so neither key setting
     // reaches it, even when the profile holds one.
-    unset: ['OPENCODE_API_KEY', 'SUBC_OPENCODE_API_KEY'],
+    unset: ['OPENCODE_API_KEY', 'PISETU_OPENCODE_API_KEY'],
     entry: (box) => ({
       driver: 'opencode',
-      displayName: 'Subconscious (OpenCode)',
+      displayName: 'Pi Setu (OpenCode)',
       enabled: true,
       config: { binaryPath: box.opencodeLauncher },
     }),
@@ -139,7 +139,7 @@ async function box() {
 async function installedBox(fixture) {
   const sandbox = await box();
   const { id } = fixture.provider;
-  const result = await subc(sandbox, ['t3', 'install', '--provider', id]);
+  const result = await pisetu(sandbox, ['t3', 'install', '--provider', id]);
   assert.equal(result.code, 0, result.stderr);
   return sandbox;
 }
@@ -157,7 +157,7 @@ function launch(fixture, sandbox, args, { log, env = {} } = {}) {
 let logs = 0;
 const logFile = (sandbox) => path.join(sandbox.root, `launch-${++logs}.log`);
 const profileFile = (sandbox) =>
-  path.join(sandbox.subc, 'profiles', 'default.env');
+  path.join(sandbox.pisetu, 'profiles', 'default.env');
 const profile = (url, key = GOOD_KEY, extra = '') =>
   `GATEWAY_URL=${url}\nAPI_KEY=${key}\nMODEL=UNSET\n${extra}`;
 const readSettings = async (sandbox) =>
@@ -191,7 +191,7 @@ for (const fixture of PROVIDERS) {
   }, async () => {
     const sandbox = await box();
     const others = PROVIDERS.filter((other) => other !== fixture);
-    const first = await subc(sandbox, [
+    const first = await pisetu(sandbox, [
       't3',
       'install',
       ...others.flatMap((other) => ['--provider', other.provider.id]),
@@ -199,7 +199,7 @@ for (const fixture of PROVIDERS) {
     assert.equal(first.code, 0, first.stderr);
     const before = await fs.readFile(sandbox.settingsPath, 'utf8');
 
-    const result = await subc(sandbox, ['t3', 'install', '--provider', id]);
+    const result = await pisetu(sandbox, ['t3', 'install', '--provider', id]);
     assert.equal(result.code, 0, result.stderr);
     const text = await fs.readFile(sandbox.settingsPath, 'utf8');
     const settings = JSON.parse(text);
@@ -217,13 +217,20 @@ for (const fixture of PROVIDERS) {
     const launcher = await fs.readFile(launcherPath, 'utf8');
     assert.ok(launcher.startsWith(`${LAUNCHER_SHEBANG}\n`));
     assert.ok(
-      launcher.includes(`\nsubc_${binaryName}='${fixture.binary(sandbox)}'\n`),
+      launcher.includes(
+        `\npisetu_${binaryName}='${fixture.binary(sandbox)}'\n`,
+      ),
     );
     for (const where of [launcher, text, result.stdout, result.stderr])
       assert.ok(!where.includes(GOOD_KEY), 'no key');
 
     const requests = gateway.requests.length;
-    const removed = await subc(sandbox, ['t3', 'uninstall', '--provider', id]);
+    const removed = await pisetu(sandbox, [
+      't3',
+      'uninstall',
+      '--provider',
+      id,
+    ]);
     assert.equal(removed.code, 0, removed.stderr);
     assert.equal(gateway.requests.length, requests, 'no network request');
     assert.deepEqual(await readSettings(sandbox), JSON.parse(before));
@@ -237,7 +244,7 @@ for (const fixture of PROVIDERS) {
     const sandbox = await installedBox(fixture);
     await fs.appendFile(
       profileFile(sandbox),
-      `OPENCODE_API_KEY=${GOOD_KEY}\nSUBC_OPENCODE_API_KEY=${GOOD_KEY}\n`,
+      `OPENCODE_API_KEY=${GOOD_KEY}\nPISETU_OPENCODE_API_KEY=${GOOD_KEY}\n`,
     );
     const log = logFile(sandbox);
     const result = await launch(fixture, sandbox, fixture.configured, { log });
@@ -292,7 +299,7 @@ for (const fixture of PROVIDERS) {
       fixture.notConfigured(record);
     }
     const refusal = new RegExp(
-      `^${launcherName}: \`${binaryName} .*\` is not available through the Subconscious provider\\. Run ${binaryName} directly for it\\.\\n$`,
+      `^${launcherName}: \`${binaryName} .*\` is not available through the Pi Setu provider\\. Run ${binaryName} directly for it\\.\\n$`,
     );
     for (const args of fixture.refused) {
       const log = logFile(sandbox);
@@ -329,7 +336,7 @@ for (const fixture of PROVIDERS) {
       assert.ok(!result.stderr.includes('sk-rejected-key'));
     }
     assert.deepEqual(await readRecords(log), []);
-    // On macOS, the keyless profile made subc look in the Keychain: the fake
+    // On macOS, the keyless profile made pisetu look in the Keychain: the fake
     // one. Other platforms have no Keychain lookup.
     if (process.platform === 'darwin')
       assert.match(

@@ -52,7 +52,7 @@ jobs:
         if: matrix.node == 22
         with:
           name: cli-preview-package
-          path: subconscious-cli-*.tgz
+          path: pi-setu-cli-*.tgz
           if-no-files-found: error
 
   unix-regression:

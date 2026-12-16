@@ -98,7 +98,7 @@ generate_notes_file "${TAG_PREFIX}${next}" "$previous" "$target" "$notes"
     echo "Merging this pull request is the release. \`promote-release.sh\` tags"
     echo "\`${TAG_PREFIX}${next}\` on the merge commit and publishes the GitHub release with the"
     echo "notes above. The tag push starts \`npm-publish.yml\`, which publishes"
-    echo "\`subconscious-cli@${next}\` to npm."
+    echo "\`pi-setu-cli@${next}\` to npm."
     echo
     echo "To cut a minor or major instead, add the \`bump:minor\` or \`bump:major\`"
     echo "label to this pull request. Then run the Release automation workflow with"

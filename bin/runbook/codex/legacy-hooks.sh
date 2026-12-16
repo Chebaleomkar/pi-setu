@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Remove the Codex compaction hooks that older subc versions installed.
-# Sourced by install.sh and run.sh. subc no longer installs any Codex hooks.
+# Remove the Codex compaction hooks that older pisetu versions installed.
+# Sourced by install.sh and run.sh. pisetu no longer installs any Codex hooks.
 #
 # Older versions merged PreCompact and PostCompact entries into
 # ~/.codex/hooks.json and wrote a hook script, its env file, and a log
@@ -11,13 +11,13 @@
 # CODEX_HOME when set, so the cleanup looks there too.
 CODEX_DIR="${CODEX_DIR:-${CODEX_HOME:-${HOME}/.codex}}"
 HOOKS_JSON="${HOOKS_JSON:-${CODEX_DIR}/hooks.json}"
-LEGACY_MARKER="subconscious-hook.sh"
+LEGACY_MARKER="pisetu-hook.sh"
 LEGACY_FILES=(
-  "${CODEX_DIR}/subconscious-hook.sh"
-  "${CODEX_DIR}/subconscious-hooks.env"
-  "${CODEX_DIR}/subconscious.env"
+  "${CODEX_DIR}/pisetu-hook.sh"
+  "${CODEX_DIR}/pisetu-hooks.env"
+  "${CODEX_DIR}/pisetu.env"
 )
-LEGACY_LOG_DIR="${CODEX_DIR}/subconscious-hook-logs"
+LEGACY_LOG_DIR="${CODEX_DIR}/pisetu-hook-logs"
 
 codex_hooks_json_has_legacy() {
   [[ -f "$HOOKS_JSON" ]] && grep -q "$LEGACY_MARKER" "$HOOKS_JSON" 2>/dev/null
@@ -66,13 +66,13 @@ codex_remove_legacy_hooks() {
   local mode="${1:-verbose}" status=0
   if codex_hooks_json_has_legacy; then
     if ! command -v jq >/dev/null 2>&1; then
-      echo "warning: jq is required to remove the old Subconscious entries from ${HOOKS_JSON}; leaving it unchanged" >&2
+      echo "warning: jq is required to remove the old Pi Setu entries from ${HOOKS_JSON}; leaving it unchanged" >&2
       status=1
     elif ! jq -e . "$HOOKS_JSON" >/dev/null 2>&1; then
       echo "warning: ${HOOKS_JSON} is not valid JSON; leaving it unchanged" >&2
       status=1
     elif codex_strip_legacy_entries; then
-      [[ "$mode" == quiet ]] || echo "Removed the old Subconscious compaction hooks from $HOOKS_JSON"
+      [[ "$mode" == quiet ]] || echo "Removed the old Pi Setu compaction hooks from $HOOKS_JSON"
     else
       echo "warning: could not update ${HOOKS_JSON}; leaving it unchanged" >&2
       status=1

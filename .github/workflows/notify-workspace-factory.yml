@@ -25,7 +25,7 @@ jobs:
             echo "WORKSPACE_E2E_DISPATCH_TOKEN is not set. The factory still runs on workflow_dispatch."
             exit 0
           fi
-          gh api repos/subconscious-systems/workspace/dispatches \
+          gh api repos/paytm/workspace/dispatches \
             -f event_type=cli-main \
             -f "client_payload[sha]=$GITHUB_SHA" \
-            -f "client_payload[repo]=subconscious"
+            -f "client_payload[repo]=pisetu"
